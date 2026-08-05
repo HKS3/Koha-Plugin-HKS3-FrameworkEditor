@@ -1,0 +1,40 @@
+{
+  "/frameworks": {
+    "get": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#get_frameworks",
+      "operationId": "getFrameworks",
+      "tags": [],
+      "parameters": [],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "200": {
+          "description": "A list of MARC frameworks",
+          "schema": {
+            "type": "array"
+          }
+        }
+      }
+    }
+  },
+  "/tags": {
+    "get": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#get_tags",
+      "operationId": "gettags",
+      "tags": [],
+      "parameters": [],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "200": {
+          "description": "A dictionary of MARC tags and their descriptions",
+          "schema": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

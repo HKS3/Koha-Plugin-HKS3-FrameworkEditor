@@ -1,0 +1,24 @@
+[% INCLUDE 'doc-head-open.inc' %]
+    <title>Framework editor</title>
+[% INCLUDE 'doc-head-close.inc' %]
+
+</head>
+<body>
+
+[% INCLUDE 'header.inc' %]
+[% INCLUDE 'cat-search.inc' %]
+
+[% USE Koha %]
+[% USE raw %]
+
+<div id="doc3">
+
+    <h1> Framework editor </h1>
+
+    <script nonce="[% Koha.CSPNonce | $raw %]"> [% components %] </script>
+
+    <div style="display: flex;">
+        <fweditor-fwselector id="frameworks"></fweditor-fwselector>
+        <fweditor-fieldselector id="fields"></fweditor-fieldselector>
+    </div>
+</div>
