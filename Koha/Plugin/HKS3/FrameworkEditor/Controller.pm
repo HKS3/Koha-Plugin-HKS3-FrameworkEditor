@@ -2,6 +2,7 @@ package Koha::Plugin::HKS3::FrameworkEditor::Controller;
 
 use Mojo::Base 'Mojolicious::Controller';
 
+use C4::Context;
 use Koha::BiblioFrameworks;
 use Koha::Database;
 use Mojo::JSON qw(decode_json encode_json);
@@ -34,6 +35,40 @@ sub get_tags {
     return $c->render(
         status => 200,
         openapi => \%tags,
+    );
+}
+
+sub get_value_builders {
+    my $c = shift->openapi->valid_input or return;
+
+    ### stolen from marc_subfield_structure.pl
+    # build value_builder list
+    my @value_builder = ('');
+
+    # read value_builder directory.
+    # 2 cases here : on CVS install, $cgidir does not need a /cgi-bin
+    # on a standard install, /cgi-bin need to be added.
+    # test one, then the other
+    my $cgidir = C4::Context->config('intranetdir') . "/cgi-bin";
+    my $dir_h;
+    unless ( opendir( $dir_h, "$cgidir/cataloguing/value_builder" ) ) {
+        $cgidir = C4::Context->config('intranetdir');
+        opendir( $dir_h, "$cgidir/cataloguing/value_builder" )
+          || die "can't opendir $cgidir/value_builder: $!";
+    }
+    while ( my $line = readdir($dir_h) ) {
+        if ( $line =~ /\.pl$/ &&
+             $line !~ /EXAMPLE\.pl$/ ) { # documentation purposes
+            push( @value_builder, $line );
+        }
+    }
+    @value_builder= sort {$a cmp $b} @value_builder;
+    closedir $dir_h;
+    ###
+
+    return $c->render(
+        status => 200,
+        openapi => \@value_builder,
     );
 }
 

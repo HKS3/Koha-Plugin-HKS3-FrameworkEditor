@@ -31,7 +31,7 @@ class FrameworkSelector extends HTMLElement {
             input.type = 'checkbox';
             div.append(input);
             const label = document.createElement('label');
-            label.for = input.id;
+            label.setAttribute('for', input.id);
             label.textContent = fw.frameworktext;
             div.append(label);
             return [div, input];
@@ -65,21 +65,24 @@ class FieldSelector extends HTMLElement {
         this.legend.textContent = 'Apply to field(s):';
         this.fields.append(this.legend);
 
-        const form = document.createElement('form');
-        this.fields.append(form);
+        this.form = document.createElement('form');
+        this.fields.append(this.form);
+        this.form.style.display = 'grid';
+        this.form.style.gridTemplateColumns = '2fr 1fr';
+        this.form.style.gap = '5px';
 
         const label = document.createElement('label');
-        label.textContent = 'Add field:';
+        label.textContent = 'Add field: ';
         this.input = document.createElement('input');
         label.append(this.input);
-        form.append(label);
+        this.form.append(label);
 
         const button = document.createElement('button');
         button.type = 'submit';
         button.textContent = 'Add';
-        form.append(button);
+        this.form.append(button);
 
-        form.onsubmit = (ev) => {
+        this.form.onsubmit = (ev) => {
             ev.preventDefault();
             this.addField(this.input.value);
         };
@@ -93,7 +96,7 @@ class FieldSelector extends HTMLElement {
                 console.error(`Failed to load tags: ${res.status}`);
                 return {};
             } else {
-                return res.json().then(tags => tags);
+                return res.json();
             }
         });
 
@@ -103,30 +106,126 @@ class FieldSelector extends HTMLElement {
     }
 
     addField(tag) {
-        const div = document.createElement('div');
-
         const span = document.createElement('span');
         span.textContent = tag;
         this.tagDescriptions.then(dict => {
             span.textContent += ` (${dict[tag] || "unknown"})`;
         });
-        div.append(span);
+        this.form.append(span);
 
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = 'Remove';
         button.onclick = (ev) => {
-            div.remove();
+            span.remove();
+            button.remove();
         };
-        div.append(button);
 
-        this.fields.append(div);
+        this.form.append(button);
+    }
+}
+
+class SubfieldEditor extends HTMLElement {
+    constructor() {
+        super();
+
+        this.fields = document.createElement('fieldset');
+        this.legend = document.createElement('legend');
+        this.legend.textContent = 'Subfield settings:';
+        this.fields.append(this.legend);
+
+        this.grid = document.createElement('div');
+        this.grid.style.display = 'grid';
+        this.grid.style.gridTemplateColumns = '1fr max-content';
+        this.grid.style.gap = '5px';
+        this.grid.style.justifyItems = 'start';
+        this.fields.append(this.grid);
+
+        {
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.id = 'staffCheckbox';
+
+            const label = document.createElement('label');
+            label.setAttribute('for', input.id);
+            label.textContent = 'Visible in Staff';
+
+            this.grid.append(label, input);
+            this.staff = input;
+        }
+
+        {
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.id = 'opacCheckbox';
+
+            const label = document.createElement('label');
+            label.setAttribute('for', input.id);
+            label.textContent = 'Visible in OPAC';
+
+            this.grid.append(label, input);
+            this.opac = input;
+        }
+
+        {
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.id = 'editorCheckbox';
+
+            const label = document.createElement('label');
+            label.setAttribute('for', input.id);
+            label.textContent = 'Visible in Editor';
+
+            this.grid.append(label, input);
+            this.editor = input;
+        }
+
+        {
+            const input = document.createElement('select');
+            input.id = 'valueBuilder';
+            input.disabled = true;
+
+            const label = document.createElement('label');
+            label.setAttribute('for', input.id);
+            label.textContent = 'Value builder';
+
+            this.valueBuilderPlaceholder = document.createElement('option');
+            this.valueBuilderPlaceholder.textContent = 'Loading...';
+            input.append(this.valueBuilderPlaceholder);
+
+            this.grid.append(label, input);
+            this.valueBuilder = input;
+        }
+    }
+
+    connectedCallback() {
+        this.append(this.fields);
+
+        fetch('/api/v1/contrib/hks3_framework_editor/value_builders').then(res => {
+            if (!res.ok) {
+                this.valueBuilderPlaceholder.textContent = `Failed to load value_builders: ${res.status}`;
+                return [];
+            } else {
+                return res.json();
+            }
+        }).then(plugins => {
+            if (plugins) {
+                this.valueBuilderPlaceholder.remove();
+                this.valueBuilder.disabled = false;
+                for (const plugin of plugins) {
+                    const option = document.createElement('option');
+                    option.value = option.textContent = plugin;
+                    this.valueBuilder.append(option);
+                }
+            }
+        });
     }
 }
 
 try {
     customElements.define('fweditor-fwselector', FrameworkSelector);
     customElements.define('fweditor-fieldselector', FieldSelector);
+    customElements.define('fweditor-subfieldeditor', SubfieldEditor);
 } catch (err) {
     console.error("Error registering components:", err);
 }

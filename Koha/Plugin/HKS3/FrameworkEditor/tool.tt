@@ -20,5 +20,6 @@
     <div style="display: flex;">
         <fweditor-fwselector id="frameworks"></fweditor-fwselector>
         <fweditor-fieldselector id="fields"></fweditor-fieldselector>
+        <fweditor-subfieldeditor id="subfieldSettings"></fweditor-subfieldeditor>
     </div>
 </div>

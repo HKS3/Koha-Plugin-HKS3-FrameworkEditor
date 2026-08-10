@@ -36,5 +36,24 @@
         }
       }
     }
+  },
+  "/value_builders": {
+    "get": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#get_value_builders",
+      "operationId": "getvaluebuilders",
+      "tags": [],
+      "parameters": [],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "200": {
+          "description": "A list of MARC value builders (plugins)",
+          "schema": {
+            "type": "array"
+          }
+        }
+      }
+    }
   }
 }
