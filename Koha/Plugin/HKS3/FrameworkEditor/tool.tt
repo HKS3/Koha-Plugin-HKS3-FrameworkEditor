@@ -19,7 +19,48 @@
 
     <div style="display: flex;">
         <fweditor-fwselector id="frameworks"></fweditor-fwselector>
-        <fweditor-fieldselector id="fields"></fweditor-fieldselector>
+        <fweditor-fieldselector
+            id="fields"
+            name="field"
+            descriptionsUrl="/api/v1/contrib/hks3_framework_editor/tags"
+        ></fweditor-fieldselector>
+        <fweditor-fieldselector
+            id="subfields"
+            name="subfield"
+        ></fweditor-fieldselector>
         <fweditor-subfieldeditor id="subfieldSettings"></fweditor-subfieldeditor>
     </div>
+    <div>
+        <button type="button" onclick="previewChanges()"> Preview changes </button>
+    </div>
+    <fweditor-changespreview
+        id="changesPreview"
+        settings="subfieldSettings"
+    ></fweditor-changespreview>
+
+    <script>
+function previewChanges() {
+    const frameworks = document.getElementById('frameworks').getSelectedFrameworks();
+    const fields = document.getElementById('fields').getSelectedFields();
+    const subfields = document.getElementById('subfields').getSelectedFields();
+
+    const params = new URLSearchParams();
+    params.set('frameworks', frameworks.join(','));
+    params.set('tags', fields.join(','));
+    params.set('codes', subfields.join(','));
+
+    fetch(
+        "/api/v1/contrib/hks3_framework_editor/subfield_settings?" + params.toString()
+    ).then(res => {
+        if (!res.ok) {
+            console.error(res);
+        } else {
+            return res.json();
+        }
+    }).then(current => {
+        document.getElementById('changesPreview').setAttribute('current', JSON.stringify(current));
+    });
+}
+
+    </script>
 </div>

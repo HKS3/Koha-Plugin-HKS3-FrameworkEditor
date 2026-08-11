@@ -55,5 +55,53 @@
         }
       }
     }
+  },
+  "/subfield_settings": {
+    "get": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#get_subfield_settings",
+      "operationId": "getsubfieldsettings",
+      "tags": [],
+      "parameters": [
+        {
+          "name": "frameworks",
+          "in": "query",
+          "required": true,
+          "type": "string",
+          "description": "comma-separated list of frameworkcodes to check"
+        },
+        {
+          "name": "tags",
+          "in": "query",
+          "required": true,
+          "type": "string",
+          "description": "comma-separated list of tags to check"
+        },
+        {
+          "name": "codes",
+          "in": "query",
+          "required": true,
+          "type": "string",
+          "description": "comma-separated list of codes to check"
+        }
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "200": {
+          "description": "A list of MARC value builders (plugins)",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "hidden": { "type": "number" },
+                "plugin": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }

@@ -72,4 +72,30 @@ sub get_value_builders {
     );
 }
 
+sub get_subfield_settings {
+    my $c = shift->openapi->valid_input or return;
+
+    my $schema = Koha::Database->new->schema;
+    my @subfields = map {
+        +{
+            frameworkcode => $_->frameworkcode,
+            tag           => $_->tagfield,
+            code          => $_->tagsubfield,
+            hidden        => $_->hidden,
+            value_builder => $_->value_builder,
+        }
+    } $schema->resultset('MarcSubfieldStructure')->search(
+        {
+            frameworkcode => { -in => [split ",", $c->param('frameworks')] },
+            tagfield      => { -in => [split ",", $c->param('tags')] },
+            tagsubfield   => { -in => [split ",", $c->param('codes')] },
+        },
+    )->all;
+
+    return $c->render(
+        status => 200,
+        openapi => \@subfields,
+    );
+}
+
 1;

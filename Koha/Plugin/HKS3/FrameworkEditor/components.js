@@ -23,6 +23,17 @@ class FrameworkSelector extends HTMLElement {
         });
     }
 
+    getSelectedFrameworks() {
+        const frameworks = [];
+        for (const input of this.inputs) {
+            if (input.checked) {
+                const code = input.id.split('_')[1];
+                frameworks.push(code);
+            }
+        }
+        return frameworks;
+    }
+
     showFrameworks(frameworks) {
         const createFrameworkDiv = (fw) => {
             const div = document.createElement('div');
@@ -37,20 +48,20 @@ class FrameworkSelector extends HTMLElement {
             return [div, input];
         };
 
-        const inputs = [];
+        this.inputs = [];
         const [allDiv, allInput] = createFrameworkDiv({ frameworkcode: '', frameworktext: 'All' });
         this.fields.append(allDiv);
 
         for (const fw of frameworks) {
             const [div, input] = createFrameworkDiv(fw);
             this.fields.append(div);
-            inputs.push(input);
+            this.inputs.push(input);
         }
 
         this.loading.style.display = 'none';
 
         allInput.onchange = (ev) => {
-            for (const input of inputs) {
+            for (const input of this.inputs) {
                 input.checked = allInput.checked;
             }
         };
@@ -62,7 +73,6 @@ class FieldSelector extends HTMLElement {
         super();
         this.fields = document.createElement('fieldset');
         this.legend = document.createElement('legend');
-        this.legend.textContent = 'Apply to field(s):';
         this.fields.append(this.legend);
 
         this.form = document.createElement('form');
@@ -71,11 +81,14 @@ class FieldSelector extends HTMLElement {
         this.form.style.gridTemplateColumns = '2fr 1fr';
         this.form.style.gap = '5px';
 
-        const label = document.createElement('label');
-        label.textContent = 'Add field: ';
+        const div = document.createElement('div');
+        this.label = document.createElement('label');
         this.input = document.createElement('input');
-        label.append(this.input);
-        this.form.append(label);
+        this.input.id = Math.random().toString(16);
+        this.label.setAttribute('for', this.input.id);
+        div.append(this.label);
+        div.append(this.input);
+        this.form.append(div);
 
         const button = document.createElement('button');
         button.type = 'submit';
@@ -86,30 +99,45 @@ class FieldSelector extends HTMLElement {
             ev.preventDefault();
             this.addField(this.input.value);
         };
+
+        this.selectedFields = {};
     }
 
     connectedCallback() {
         this.append(this.fields);
+        const name = this.getAttribute('name');
+        this.legend.textContent = `Apply to ${name}(s):`;
+        this.label.textContent = `Add ${name}: `;
+        if (this.getAttribute('descriptionsUrl')) {
+            this.tagDescriptions = fetch(this.getAttribute('descriptionsUrl')).then(res => {
+                if (!res.ok) {
+                    console.error(`Failed to load tags: ${res.status}`);
+                    return {};
+                } else {
+                    return res.json();
+                }
+            });
+        } else {
+            this.tagDescriptions = Promise.resolve(null);
+        }
 
-        this.tagDescriptions = fetch('/api/v1/contrib/hks3_framework_editor/tags').then(res => {
-            if (!res.ok) {
-                console.error(`Failed to load tags: ${res.status}`);
-                return {};
-            } else {
-                return res.json();
-            }
-        });
-
-        this.addField('001');
-        this.addField('245');
-        this.addField('773');
+        if (name == 'field') {
+            this.addField('001');
+            this.addField('245');
+            this.addField('773');
+        } else {
+            this.addField('w');
+        }
     }
 
     addField(tag) {
+        if (this.selectedFields[tag]) return;
         const span = document.createElement('span');
         span.textContent = tag;
         this.tagDescriptions.then(dict => {
-            span.textContent += ` (${dict[tag] || "unknown"})`;
+            if (dict !== null) {
+                span.textContent += ` (${dict[tag] || "unknown"})`;
+            }
         });
         this.form.append(span);
 
@@ -119,9 +147,15 @@ class FieldSelector extends HTMLElement {
         button.onclick = (ev) => {
             span.remove();
             button.remove();
+            delete this.selectedFields[tag];
         };
 
         this.form.append(button);
+        this.selectedFields[tag] = true;
+    }
+
+    getSelectedFields() {
+        return Object.keys(this.selectedFields);
     }
 }
 
@@ -181,6 +215,19 @@ class SubfieldEditor extends HTMLElement {
         }
 
         {
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.id = 'collapsedCheckbox';
+
+            const label = document.createElement('label');
+            label.setAttribute('for', input.id);
+            label.textContent = 'Collapsed';
+
+            this.grid.append(label, input);
+            this.collapsed = input;
+        }
+
+        {
             const input = document.createElement('select');
             input.id = 'valueBuilder';
             input.disabled = true;
@@ -220,12 +267,117 @@ class SubfieldEditor extends HTMLElement {
             }
         });
     }
+
+    getSettings() {
+        return {
+            opac: this.opac.checked,
+            staff: this.staff.checked,
+            editor: this.editor.checked,
+            collapsed: this.collapsed.checked,
+            value_builder: this.valueBuilder.value,
+        };
+    }
+}
+
+// https://wiki.koha-community.org/wiki/Hidden_values
+// [hidden, opac, staff, editor, collapsed]
+// we deliberately pretend Flagged (-8) does not exist,
+// since nobody really knows what it does:
+// see https://bugs.koha-community.org/bugzilla3/show_bug.cgi?id=14772
+const hiddenMap = [
+    [-7, 1, 0, 0, 1],
+    [-6, 1, 1, 0, 0],
+    [-5, 1, 1, 0, 1],
+    [-4, 1, 0, 0, 0],
+    [-3, 1, 0, 1, 1],
+    [-2, 1, 0, 1, 0],
+    [-1, 1, 1, 1, 1],
+    [ 0, 1, 1, 1, 0],
+    [ 1, 0, 1, 1, 1],
+    [ 2, 0, 0, 1, 0],
+    [ 3, 0, 0, 1, 1],
+    [ 4, 0, 1, 1, 0],
+    [ 5, 0, 0, 0, 1],
+    [ 6, 0, 1, 0, 0],
+    [ 7, 0, 1, 0, 1],
+    [ 8, 0, 0, 0, 0],
+];
+
+function hiddenToFields(hidden) {
+    console.debug('looking for', hidden);
+    const arr = hiddenMap.find(arr => arr[0] == hidden);
+    return { opac: arr[1], staff: arr[2], editor: arr[3], collapsed: arr[4] };
+}
+
+function fieldsToHidden(opac, staff, editor, collapsed) {
+    return hiddenMap.find(
+        arr => arr[1] == +opac && arr[2] == +staff && arr[3] == +editor && arr[4] == +collapsed
+    )[0];
+}
+
+class ChangesPreview extends HTMLElement {
+    constructor() {
+        super();
+
+        this.fields = document.createElement('fieldset');
+        this.legend = document.createElement('legend');
+        this.legend.textContent = 'Subfield settings:';
+        this.fields.append(this.legend);
+    }
+
+    connectedCallback() {
+        this.append(this.fields);
+        this.fields.style.display = 'none';
+    }
+
+    static get observedAttributes() {
+        return ['current'];
+    }
+
+    attributeChangedCallback(name, oldValue, newValue) {
+        // we don't care if it actually changed, maybe the newSettings did
+        this.describeChanges();
+    }
+
+    describeChanges() {
+        const currentSettings = JSON.parse(this.getAttribute('current'));
+        const newSettings = document.getElementById(this.getAttribute('settings')).getSettings();
+
+        console.log("Checking", currentSettings, "against", newSettings);
+        for (const current of currentSettings) {
+            const targetVisibility = fieldsToHidden(
+                newSettings.opac, newSettings.staff, newSettings.editor, newSettings.collapsed
+            );
+            if (current.hidden !== targetVisibility) {
+                console.debug(`New visibility will be ${targetVisibility}, describing...`);
+                const visibility = hiddenToFields(current.hidden);
+                console.log(`Settings change in subfield ${current.tag}${current.code} in framework ${current.frameworkcode}:`);
+                console.log(visibility, newSettings);
+                if (visibility.opac != newSettings.opac) {
+                    console.log(`Opac visibility changes to ${newSettings.opac}`);
+                }
+                if (visibility.staff != newSettings.staff) {
+                    console.log(`Staff visibility changes to ${newSettings.staff}`);
+                }
+                if (visibility.editor != newSettings.editor) {
+                    console.log(`Editor visibility changes to ${newSettings.editor}`);
+                }
+                if (visibility.collapsed != newSettings.collapsed) {
+                    console.log(`Collapsed visibility changes to ${newSettings.collapsed}`);
+                }
+            }
+            if (current.value_builder !== newSettings.value_builder) {
+                console.log(`Value builder changes to ${newSettings.value_builder || "none"} (from ${current.value_builder || "none"})`);
+            }
+        }
+    }
 }
 
 try {
     customElements.define('fweditor-fwselector', FrameworkSelector);
     customElements.define('fweditor-fieldselector', FieldSelector);
     customElements.define('fweditor-subfieldeditor', SubfieldEditor);
+    customElements.define('fweditor-changespreview', ChangesPreview);
 } catch (err) {
     console.error("Error registering components:", err);
 }
