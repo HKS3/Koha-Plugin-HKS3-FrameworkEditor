@@ -102,6 +102,54 @@
           }
         }
       }
+    },
+    "post": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#post_subfield_settings",
+      "operationId": "postsubfieldsettings",
+      "tags": [],
+      "consumes": ["application/json"],
+      "parameters": [
+        {
+          "name": "body",
+          "in": "body",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "frameworks": {
+                "description": "list of frameworkcodes to update",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "tags": {
+                "description": "list of tags (fields) to update",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "codes": {
+                "description": "list of codes (subfields) to update",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "hidden": {
+                "description": "new value of the 'hidden' field",
+                "type": "number"
+              },
+              "value_builder": {
+                "description": "new value for the value_builder (plugin)",
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "204": {
+          "description": "success"
+        }
+      }
     }
   }
 }

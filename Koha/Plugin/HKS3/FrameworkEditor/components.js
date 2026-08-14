@@ -274,6 +274,7 @@ class SubfieldEditor extends HTMLElement {
             staff: this.staff.checked,
             editor: this.editor.checked,
             collapsed: this.collapsed.checked,
+            hidden: fieldsToHidden(this.opac.checked, this.staff.checked, this.editor.checked, this.collapsed.checked),
             value_builder: this.valueBuilder.value,
         };
     }
@@ -304,7 +305,6 @@ const hiddenMap = [
 ];
 
 function hiddenToFields(hidden) {
-    console.debug('looking for', hidden);
     const arr = hiddenMap.find(arr => arr[0] == hidden);
     return { opac: arr[1], staff: arr[2], editor: arr[3], collapsed: arr[4] };
 }
@@ -321,8 +321,11 @@ class ChangesPreview extends HTMLElement {
 
         this.fields = document.createElement('fieldset');
         this.legend = document.createElement('legend');
-        this.legend.textContent = 'Subfield settings:';
+        this.legend.textContent = 'Changes preview:';
         this.fields.append(this.legend);
+
+        this.changes = document.createElement('div');
+        this.fields.append(this.changes);
     }
 
     connectedCallback() {
@@ -343,32 +346,47 @@ class ChangesPreview extends HTMLElement {
         const currentSettings = JSON.parse(this.getAttribute('current'));
         const newSettings = document.getElementById(this.getAttribute('settings')).getSettings();
 
-        console.log("Checking", currentSettings, "against", newSettings);
+        this.fields.style.display = 'block';
+        this.changes.innerHTML = '';
         for (const current of currentSettings) {
-            const targetVisibility = fieldsToHidden(
-                newSettings.opac, newSettings.staff, newSettings.editor, newSettings.collapsed
-            );
-            if (current.hidden !== targetVisibility) {
-                console.debug(`New visibility will be ${targetVisibility}, describing...`);
+            const changes = [];
+            if (current.hidden !== newSettings.hidden) {
                 const visibility = hiddenToFields(current.hidden);
-                console.log(`Settings change in subfield ${current.tag}${current.code} in framework ${current.frameworkcode}:`);
-                console.log(visibility, newSettings);
                 if (visibility.opac != newSettings.opac) {
-                    console.log(`Opac visibility changes to ${newSettings.opac}`);
+                    changes.push(`<strong>Opac</strong> visibility changes to <strong>${newSettings.opac}</strong>`);
                 }
                 if (visibility.staff != newSettings.staff) {
-                    console.log(`Staff visibility changes to ${newSettings.staff}`);
+                    changes.push(`<strong>Staff</strong> visibility changes to <strong>${newSettings.staff}</strong>`);
                 }
                 if (visibility.editor != newSettings.editor) {
-                    console.log(`Editor visibility changes to ${newSettings.editor}`);
+                    changes.push(`<strong>Editor</strong> visibility changes to <strong>${newSettings.editor}</strong>`);
                 }
                 if (visibility.collapsed != newSettings.collapsed) {
-                    console.log(`Collapsed visibility changes to ${newSettings.collapsed}`);
+                    changes.push(`<strong>Collapsed</strong> visibility changes to <strong>${newSettings.collapsed}</strong>`);
                 }
             }
             if (current.value_builder !== newSettings.value_builder) {
-                console.log(`Value builder changes to ${newSettings.value_builder || "none"} (from ${current.value_builder || "none"})`);
+                changes.push(`<strong>Value builder</strong> changes to <strong>${newSettings.value_builder || "none"}</strong> (from ${current.value_builder || "none"})`);
             }
+            if (changes.length > 0) {
+                const div = document.createElement('div');
+                const h4 = document.createElement('h5');
+                h4.innerHTML = `Settings change in subfield <strong>${current.tag}${current.code}</strong> in framework <strong>${current.frameworkcode}</strong>:`;
+                const ul = document.createElement('ul');
+                for (const change of changes) {
+                    const li = document.createElement('li');
+                    li.innerHTML = change;
+                    ul.append(li);
+                }
+                div.append(h4);
+                div.append(ul);
+                this.changes.append(div);
+            }
+        }
+        if (!this.changes.innerHTML) {
+            const span = document.createElement('span');
+            span.textContent = 'No changes required';
+            this.changes.append(span);
         }
     }
 }

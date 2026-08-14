@@ -17,26 +17,31 @@
 
     <script nonce="[% Koha.CSPNonce | $raw %]"> [% components %] </script>
 
-    <div style="display: flex;">
-        <fweditor-fwselector id="frameworks"></fweditor-fwselector>
-        <fweditor-fieldselector
-            id="fields"
-            name="field"
-            descriptionsUrl="/api/v1/contrib/hks3_framework_editor/tags"
-        ></fweditor-fieldselector>
-        <fweditor-fieldselector
-            id="subfields"
-            name="subfield"
-        ></fweditor-fieldselector>
-        <fweditor-subfieldeditor id="subfieldSettings"></fweditor-subfieldeditor>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
+        <div style="display: flex; flex-wrap: wrap;">
+            <fweditor-fwselector id="frameworks"></fweditor-fwselector>
+            <fweditor-fieldselector
+                id="fields"
+                name="field"
+                descriptionsUrl="/api/v1/contrib/hks3_framework_editor/tags"
+            ></fweditor-fieldselector>
+            <fweditor-fieldselector
+                id="subfields"
+                name="subfield"
+            ></fweditor-fieldselector>
+            <fweditor-subfieldeditor id="subfieldSettings"></fweditor-subfieldeditor>
+        </div>
+        <div>
+            <button class="btn btn-secondary" type="button" onclick="previewChanges()"> Preview changes </button>
+        </div>
+        <fweditor-changespreview
+            id="changesPreview"
+            settings="subfieldSettings"
+        ></fweditor-changespreview>
+        <div>
+            <button class="btn btn-primary" type="button" onclick="applyChanges()"> Apply changes </button>
+        </div>
     </div>
-    <div>
-        <button type="button" onclick="previewChanges()"> Preview changes </button>
-    </div>
-    <fweditor-changespreview
-        id="changesPreview"
-        settings="subfieldSettings"
-    ></fweditor-changespreview>
 
     <script>
 function previewChanges() {
@@ -62,5 +67,31 @@ function previewChanges() {
     });
 }
 
+function applyChanges() {
+    const frameworks = document.getElementById('frameworks').getSelectedFrameworks();
+    const tags = document.getElementById('fields').getSelectedFields();
+    const codes = document.getElementById('subfields').getSelectedFields();
+    const newSettings = document.getElementById('subfieldSettings').getSettings();
+
+    fetch("/api/v1/contrib/hks3_framework_editor/subfield_settings", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            frameworks,
+            tags,
+            codes,
+            hidden: newSettings.hidden,
+            value_builder: newSettings.value_builder,
+        }),
+    }).then(res => {
+        if (!res.ok) {
+            console.error(res);
+        } else {
+            previewChanges();
+        }
+    });
+}
     </script>
 </div>

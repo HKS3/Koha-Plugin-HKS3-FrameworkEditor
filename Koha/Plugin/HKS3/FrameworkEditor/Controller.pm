@@ -98,4 +98,25 @@ sub get_subfield_settings {
     );
 }
 
+sub post_subfield_settings {
+    my $c = shift->openapi->valid_input or return;
+
+    my $body = $c->req->json;
+
+    my $schema = Koha::Database->new->schema;
+    $schema->resultset('MarcSubfieldStructure')->search({
+            frameworkcode => { -in => $body->{frameworks} },
+            tagfield      => { -in => $body->{tags} },
+            tagsubfield   => { -in => $body->{codes} },
+    })->update_all({
+        hidden => $body->{hidden},
+        value_builder => $body->{value_builder},
+    });
+
+    return $c->render(
+        status => 204,
+        openapi => {},
+    );
+}
+
 1;
