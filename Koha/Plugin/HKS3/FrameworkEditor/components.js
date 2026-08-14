@@ -34,12 +34,17 @@ class FrameworkSelector extends HTMLElement {
         return frameworks;
     }
 
+    onChange() {
+        this.dispatchEvent(new CustomEvent('fweditor-changed'));
+    }
+
     showFrameworks(frameworks) {
         const createFrameworkDiv = (fw) => {
             const div = document.createElement('div');
             const input = document.createElement('input');
             input.id = `framework_${fw.frameworkcode}`;
             input.type = 'checkbox';
+            input.onchange = () => this.onChange();
             div.append(input);
             const label = document.createElement('label');
             label.setAttribute('for', input.id);
@@ -148,14 +153,20 @@ class FieldSelector extends HTMLElement {
             span.remove();
             button.remove();
             delete this.selectedFields[tag];
+            this.onChange();
         };
 
         this.form.append(button);
         this.selectedFields[tag] = true;
+        this.onChange();
     }
 
     getSelectedFields() {
         return Object.keys(this.selectedFields);
+    }
+
+    onChange() {
+        this.dispatchEvent(new CustomEvent('fweditor-changed'));
     }
 }
 
@@ -179,6 +190,7 @@ class SubfieldEditor extends HTMLElement {
             const input = document.createElement('input');
             input.type = 'checkbox';
             input.id = 'staffCheckbox';
+            input.onchange = () => this.onChange();
 
             const label = document.createElement('label');
             label.setAttribute('for', input.id);
@@ -192,6 +204,7 @@ class SubfieldEditor extends HTMLElement {
             const input = document.createElement('input');
             input.type = 'checkbox';
             input.id = 'opacCheckbox';
+            input.onchange = () => this.onChange();
 
             const label = document.createElement('label');
             label.setAttribute('for', input.id);
@@ -205,6 +218,7 @@ class SubfieldEditor extends HTMLElement {
             const input = document.createElement('input');
             input.type = 'checkbox';
             input.id = 'editorCheckbox';
+            input.onchange = () => this.onChange();
 
             const label = document.createElement('label');
             label.setAttribute('for', input.id);
@@ -218,6 +232,7 @@ class SubfieldEditor extends HTMLElement {
             const input = document.createElement('input');
             input.type = 'checkbox';
             input.id = 'collapsedCheckbox';
+            input.onchange = () => this.onChange();
 
             const label = document.createElement('label');
             label.setAttribute('for', input.id);
@@ -231,6 +246,7 @@ class SubfieldEditor extends HTMLElement {
             const input = document.createElement('select');
             input.id = 'valueBuilder';
             input.disabled = true;
+            input.onchange = () => this.onChange();
 
             const label = document.createElement('label');
             label.setAttribute('for', input.id);
@@ -278,6 +294,10 @@ class SubfieldEditor extends HTMLElement {
             value_builder: this.valueBuilder.value,
         };
     }
+
+    onChange() {
+        this.dispatchEvent(new CustomEvent('fweditor-changed'));
+    }
 }
 
 // https://wiki.koha-community.org/wiki/Hidden_values
@@ -324,31 +344,79 @@ class ChangesPreview extends HTMLElement {
         this.legend.textContent = 'Changes preview:';
         this.fields.append(this.legend);
 
+        this.previewDiv = document.createElement('div');
+        this.previewButton = document.createElement('button');
+        this.previewButton.className = 'btn btn-secondary';
+        this.previewButton.type = 'button';
+        this.previewButton.onclick = () => this.previewChanges();
+        this.previewButton.textContent = 'Preview changes';
+        this.previewDiv.append(this.previewButton);
+        this.fields.append(this.previewDiv);
+
         this.changes = document.createElement('div');
         this.fields.append(this.changes);
+
+        this.applyDiv = document.createElement('div');
+        this.applyButton = document.createElement('button');
+        this.applyButton.className = 'btn btn-primary';
+        this.applyButton.type = 'button';
+        this.applyButton.onclick = () => this.applyChanges();
+        this.applyButton.textContent = 'Apply changes';
+        this.applyDiv.style.display = 'none';
+        this.applyDiv.append(this.applyButton);
+        this.fields.append(this.applyDiv);
     }
 
     connectedCallback() {
         this.append(this.fields);
-        this.fields.style.display = 'none';
+        for (const child of ['frameworks', 'fields', 'subfields', 'settings']) {
+            document.getElementById(this.getAttribute(child)).addEventListener('fweditor-changed', () => this.markDirty());
+        }
     }
 
-    static get observedAttributes() {
-        return ['current'];
+    markDirty() {
+        this.changes.innerHTML = '';
+        this.applyDiv.style.display = 'none';
     }
 
-    attributeChangedCallback(name, oldValue, newValue) {
-        // we don't care if it actually changed, maybe the newSettings did
-        this.describeChanges();
+    applyChanges() {
+        const frameworks = document.getElementById(this.getAttribute('frameworks')).getSelectedFrameworks();
+        const tags = document.getElementById(this.getAttribute('fields')).getSelectedFields();
+        const codes = document.getElementById(this.getAttribute('subfields')).getSelectedFields();
+        const newSettings = document.getElementById(this.getAttribute('settings')).getSettings();
+
+        fetch("/api/v1/contrib/hks3_framework_editor/subfield_settings", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                frameworks,
+                tags,
+                codes,
+                hidden: newSettings.hidden,
+                value_builder: newSettings.value_builder,
+            }),
+        }).then(res => {
+            if (!res.ok) {
+                console.error(res);
+            } else {
+                this.previewChanges();
+            }
+        });
     }
 
-    describeChanges() {
-        const currentSettings = JSON.parse(this.getAttribute('current'));
+    describeChanges(currentSettings) {
         const newSettings = document.getElementById(this.getAttribute('settings')).getSettings();
 
         this.fields.style.display = 'block';
         this.changes.innerHTML = '';
+
+        const seen = {};
+
         for (const current of currentSettings) {
+            seen[`${current.frameworkcode}:${current.tag}`] = true;
+            seen[`${current.frameworkcode}:${current.tag}:${current.code}`] = true;
             const changes = [];
             if (current.hidden !== newSettings.hidden) {
                 const visibility = hiddenToFields(current.hidden);
@@ -383,11 +451,69 @@ class ChangesPreview extends HTMLElement {
                 this.changes.append(div);
             }
         }
+
+        const frameworks = document.getElementById(this.getAttribute('frameworks')).getSelectedFrameworks();
+        const fields = document.getElementById(this.getAttribute('fields')).getSelectedFields();
+        const subfields = document.getElementById(this.getAttribute('subfields')).getSelectedFields();
+        const missing = [];
+        for (const fw of frameworks) {
+            for (const f of fields) {
+                if (!seen[`${fw}:${f}`]) {
+                    missing.push([fw, f]);
+                } else {
+                    for (const sf of subfields) {
+                        if (!seen[`${fw}:${f}:${sf}`]) {
+                            missing.push([fw, f, sf]);
+                        }
+                    }
+                }
+            }
+        }
+        if (missing.length > 0) {
+            const div = document.createElement('div');
+            const h4 = document.createElement('h5');
+            h4.innerHTML = `Missing (sub)fields:`;
+            const ul = document.createElement('ul');
+            for (const miss of missing) {
+                const li = document.createElement('li');
+                const type = miss.length > 2 ? 'Subfield' : 'Field';
+                li.innerHTML = `${type} <strong>${miss[1]}${miss[2] || ' (all selected subfields)'}</strong> in framework <strong>${miss[0]}</strong>`;
+                ul.append(li);
+            }
+            div.append(h4);
+            div.append(ul);
+            this.changes.append(div);
+        }
+
         if (!this.changes.innerHTML) {
             const span = document.createElement('span');
             span.textContent = 'No changes required';
             this.changes.append(span);
+            this.applyDiv.style.display = 'none';
+        } else {
+            this.applyDiv.style.display = 'block';
         }
+    }
+
+    previewChanges() {
+        const frameworks = document.getElementById(this.getAttribute('frameworks')).getSelectedFrameworks();
+        const fields = document.getElementById(this.getAttribute('fields')).getSelectedFields();
+        const subfields = document.getElementById(this.getAttribute('subfields')).getSelectedFields();
+
+        const params = new URLSearchParams();
+        params.set('frameworks', frameworks.join(','));
+        params.set('tags', fields.join(','));
+        params.set('codes', subfields.join(','));
+
+        fetch(
+            "/api/v1/contrib/hks3_framework_editor/subfield_settings?" + params.toString()
+        ).then(res => {
+            if (!res.ok) {
+                console.error(res);
+            } else {
+                return res.json();
+            }
+        }).then(current => this.describeChanges(current));
     }
 }
 

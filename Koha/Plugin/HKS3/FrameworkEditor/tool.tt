@@ -31,67 +31,12 @@
             ></fweditor-fieldselector>
             <fweditor-subfieldeditor id="subfieldSettings"></fweditor-subfieldeditor>
         </div>
-        <div>
-            <button class="btn btn-secondary" type="button" onclick="previewChanges()"> Preview changes </button>
-        </div>
         <fweditor-changespreview
             id="changesPreview"
+            frameworks="frameworks"
+            fields="fields"
+            subfields="subfields"
             settings="subfieldSettings"
         ></fweditor-changespreview>
-        <div>
-            <button class="btn btn-primary" type="button" onclick="applyChanges()"> Apply changes </button>
-        </div>
     </div>
-
-    <script>
-function previewChanges() {
-    const frameworks = document.getElementById('frameworks').getSelectedFrameworks();
-    const fields = document.getElementById('fields').getSelectedFields();
-    const subfields = document.getElementById('subfields').getSelectedFields();
-
-    const params = new URLSearchParams();
-    params.set('frameworks', frameworks.join(','));
-    params.set('tags', fields.join(','));
-    params.set('codes', subfields.join(','));
-
-    fetch(
-        "/api/v1/contrib/hks3_framework_editor/subfield_settings?" + params.toString()
-    ).then(res => {
-        if (!res.ok) {
-            console.error(res);
-        } else {
-            return res.json();
-        }
-    }).then(current => {
-        document.getElementById('changesPreview').setAttribute('current', JSON.stringify(current));
-    });
-}
-
-function applyChanges() {
-    const frameworks = document.getElementById('frameworks').getSelectedFrameworks();
-    const tags = document.getElementById('fields').getSelectedFields();
-    const codes = document.getElementById('subfields').getSelectedFields();
-    const newSettings = document.getElementById('subfieldSettings').getSettings();
-
-    fetch("/api/v1/contrib/hks3_framework_editor/subfield_settings", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-            frameworks,
-            tags,
-            codes,
-            hidden: newSettings.hidden,
-            value_builder: newSettings.value_builder,
-        }),
-    }).then(res => {
-        if (!res.ok) {
-            console.error(res);
-        } else {
-            previewChanges();
-        }
-    });
-}
-    </script>
 </div>
