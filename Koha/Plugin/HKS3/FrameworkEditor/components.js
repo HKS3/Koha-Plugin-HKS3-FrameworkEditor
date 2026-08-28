@@ -49,6 +49,9 @@ class FrameworkSelector extends HTMLElement {
             const label = document.createElement('label');
             label.setAttribute('for', input.id);
             label.textContent = fw.frameworktext;
+            if (fw.frameworkcode) {
+                label.textContent += ` (${fw.frameworkcode})`;
+            }
             div.append(label);
             return [div, input];
         };
