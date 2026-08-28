@@ -77,6 +77,8 @@ class FrameworkSelector extends HTMLElement {
                 input.checked = allInput.checked;
             }
         };
+
+        this.querySelector('#framework_BKS').checked = true;
     }
 }
 
@@ -134,8 +136,6 @@ class FieldSelector extends HTMLElement {
         }
 
         if (name == 'field') {
-            this.addField('001');
-            this.addField('245');
             this.addField('773');
         } else {
             this.addField('w');
@@ -182,124 +182,138 @@ class SubfieldEditor extends HTMLElement {
         super();
 
         this.fields = document.createElement('fieldset');
-        this.legend = document.createElement('legend');
-        this.legend.textContent = 'Subfield settings:';
-        this.fields.append(this.legend);
+        this.fields.innerHTML = `
+            <style scoped>
+                .grid {
+                    display: grid;
+                    grid-template-columns: 1fr max-content;
+                    gap: 5px;
+                    justify-items: start;
+                }
+            </style>
 
-        this.grid = document.createElement('div');
-        this.grid.style.display = 'grid';
-        this.grid.style.gridTemplateColumns = '1fr max-content';
-        this.grid.style.gap = '5px';
-        this.grid.style.justifyItems = 'start';
-        this.fields.append(this.grid);
+            <legend> Subfield settings: </legend>
+            <details id="basicDetails">
+                <summary> Basic constraints (open to edit) </summary>
+                <div class="grid">
+                    <label for="descriptionStaff"> Description (staff) </label>
+                    <input id="descriptionStaff" type="text" /> 
 
-        {
-            const input = document.createElement('input');
-            input.type = 'checkbox';
-            input.id = 'staffCheckbox';
-            input.onchange = () => this.onChange();
+                    <label for="descriptionOpac"> Description (OPAC) </label>
+                    <input id="descriptionOpac" type="text" /> 
 
-            const label = document.createElement('label');
-            label.setAttribute('for', input.id);
-            label.textContent = 'Visible in Staff';
+                    <label for="repeatable"> Repeatable </label>
+                    <input id="repeatable" type="text" /> 
 
-            this.grid.append(label, input);
-            this.staff = input;
-        }
+                    <label for="mandatory"> Mandatory </label>
+                    <input id="mandatory" type="text" /> 
 
-        {
-            const input = document.createElement('input');
-            input.type = 'checkbox';
-            input.id = 'opacCheckbox';
-            input.onchange = () => this.onChange();
+                    <label for="important"> Important </label>
+                    <input id="important" type="text" /> 
+                </div>
+            </details>
 
-            const label = document.createElement('label');
-            label.setAttribute('for', input.id);
-            label.textContent = 'Visible in OPAC';
+            <details id="advancedDetails" open>
+                <summary> Advanced constraints (close to ignore) </summary>
+                <div class="grid">
+                    <label for="staff"> Visible in Staff </label>
+                    <input id="staff" type="checkbox" /> 
 
-            this.grid.append(label, input);
-            this.opac = input;
-        }
+                    <label for="opac"> Visible in OPAC </label>
+                    <input id="opac" type="checkbox" /> 
 
-        {
-            const input = document.createElement('input');
-            input.type = 'checkbox';
-            input.id = 'editorCheckbox';
-            input.onchange = () => this.onChange();
+                    <label for="editor"> Visible in Editor </label>
+                    <input id="editor" type="checkbox" /> 
 
-            const label = document.createElement('label');
-            label.setAttribute('for', input.id);
-            label.textContent = 'Visible in Editor';
+                    <label for="collapsed"> Collapsed </label>
+                    <input id="collapsed" type="checkbox" /> 
+                </div>
+            </details>
 
-            this.grid.append(label, input);
-            this.editor = input;
-        }
-
-        {
-            const input = document.createElement('input');
-            input.type = 'checkbox';
-            input.id = 'collapsedCheckbox';
-            input.onchange = () => this.onChange();
-
-            const label = document.createElement('label');
-            label.setAttribute('for', input.id);
-            label.textContent = 'Collapsed';
-
-            this.grid.append(label, input);
-            this.collapsed = input;
-        }
-
-        {
-            const input = document.createElement('select');
-            input.id = 'valueBuilder';
-            input.disabled = true;
-            input.onchange = () => this.onChange();
-
-            const label = document.createElement('label');
-            label.setAttribute('for', input.id);
-            label.textContent = 'Value builder';
-
-            this.valueBuilderPlaceholder = document.createElement('option');
-            this.valueBuilderPlaceholder.textContent = 'Loading...';
-            input.append(this.valueBuilderPlaceholder);
-
-            this.grid.append(label, input);
-            this.valueBuilder = input;
-        }
+            <details id="otherDetails" open>
+                <summary> Other options (close to ignore) </summary>
+                <div class="grid">
+                    <label for="valueBuilder"> Value builder </label>
+                    <select id="valueBuilder" type="checkbox" disabled="true"> 
+                        <option id="valueBuilderPlaceholder"> Loading... </option>
+                    </select>
+                </div>
+            </details>
+        `;
     }
 
     connectedCallback() {
         this.append(this.fields);
 
+        const inputs = [
+            'descriptionStaff', 'descriptionOpac', 'repeatable', 'mandatory', 'important',
+            'staff', 'opac', 'editor', 'collapsed',
+            'valueBuilder'
+        ];
+        this.inputs = {};
+        for (const id of inputs) {
+            this.inputs[id] = this.querySelector(`#${id}`)
+            this.inputs[id].onchange = () => this.onChange();
+        }
+
+        this.sections = {};
+        for (const id of ['basicDetails', 'advancedDetails', 'otherDetails']) {
+            this.sections[id] = this.querySelector(`#${id}`);
+            this.sections[id].ontoggle = () => {
+                const summary = this.sections[id].querySelector('summary');
+                const [_, summaryText] = summary.textContent.match('^([^\(]+)');
+                if (this.sections[id].open) {
+                    summary.textContent = `${summaryText} (close to ignore)`;
+                } else {
+                    summary.textContent = `${summaryText} (open to edit)`;
+                }
+                this.onChange();
+            };
+        }
+
         fetch('/api/v1/contrib/hks3_framework_editor/value_builders').then(res => {
             if (!res.ok) {
-                this.valueBuilderPlaceholder.textContent = `Failed to load value_builders: ${res.status}`;
+                this.querySelector('#valueBuilderPlaceholder').textContent = `Failed to load value_builders: ${res.status}`;
                 return [];
             } else {
                 return res.json();
             }
         }).then(plugins => {
             if (plugins) {
-                this.valueBuilderPlaceholder.remove();
-                this.valueBuilder.disabled = false;
+                this.querySelector('#valueBuilderPlaceholder').remove();
+                this.inputs.valueBuilder.disabled = false;
                 for (const plugin of plugins) {
                     const option = document.createElement('option');
                     option.value = option.textContent = plugin;
-                    this.valueBuilder.append(option);
+                    this.inputs.valueBuilder.disabled = false;
+                    this.inputs.valueBuilder.append(option);
                 }
             }
         });
     }
 
     getSettings() {
-        return {
-            opac: this.opac.checked,
-            staff: this.staff.checked,
-            editor: this.editor.checked,
-            collapsed: this.collapsed.checked,
-            hidden: fieldsToHidden(this.opac.checked, this.staff.checked, this.editor.checked, this.collapsed.checked),
-            value_builder: this.valueBuilder.value,
-        };
+        let settings = {};
+
+        // XXX basicDetails NYI
+
+        if (this.sections.advancedDetails.open) {
+            settings = {
+                ...settings,
+                opac: this.inputs.opac.checked,
+                staff: this.inputs.staff.checked,
+                editor: this.inputs.editor.checked,
+                collapsed: this.inputs.collapsed.checked,
+                hidden: fieldsToHidden(this.inputs.opac.checked, this.inputs.staff.checked, this.inputs.editor.checked, this.inputs.collapsed.checked),
+            };
+        }
+        if (this.sections.otherDetails.open) {
+            settings = {
+                ...settings,
+                value_builder: this.inputs.valueBuilder.value,
+            };
+        }
+        return settings;
     }
 
     onChange() {
@@ -392,18 +406,24 @@ class ChangesPreview extends HTMLElement {
         const codes = document.getElementById(this.getAttribute('subfields')).getSelectedFields();
         const newSettings = document.getElementById(this.getAttribute('settings')).getSettings();
 
+        const body = {
+            frameworks,
+            tags,
+            codes,
+        };
+        if ('hidden' in newSettings) {
+            body.hidden = newSettings.hidden;
+        }
+        if ('value_builder' in newSettings) {
+            body.value_builder = newSettings.value_builder;
+        }
+
         fetch("/api/v1/contrib/hks3_framework_editor/subfield_settings", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
             },
-            body: JSON.stringify({
-                frameworks,
-                tags,
-                codes,
-                hidden: newSettings.hidden,
-                value_builder: newSettings.value_builder,
-            }),
+            body: JSON.stringify(body),
         }).then(res => {
             if (!res.ok) {
                 console.error(res);
@@ -425,7 +445,7 @@ class ChangesPreview extends HTMLElement {
             seen[`${current.frameworkcode}:${current.tag}`] = true;
             seen[`${current.frameworkcode}:${current.tag}:${current.code}`] = true;
             const changes = [];
-            if (current.hidden !== newSettings.hidden) {
+            if ('hidden' in newSettings && current.hidden !== newSettings.hidden) {
                 const visibility = hiddenToFields(current.hidden);
                 if (visibility.opac != newSettings.opac) {
                     changes.push(`<strong>Opac</strong> visibility changes to <strong>${newSettings.opac}</strong>`);
@@ -440,7 +460,7 @@ class ChangesPreview extends HTMLElement {
                     changes.push(`<strong>Collapsed</strong> visibility changes to <strong>${newSettings.collapsed}</strong>`);
                 }
             }
-            if (current.value_builder !== newSettings.value_builder) {
+            if ('value_builder' in newSettings && current.value_builder !== newSettings.value_builder) {
                 changes.push(`<strong>Value builder</strong> changes to <strong>${newSettings.value_builder || "none"}</strong> (from ${current.value_builder || "none"})`);
             }
             if (changes.length > 0) {

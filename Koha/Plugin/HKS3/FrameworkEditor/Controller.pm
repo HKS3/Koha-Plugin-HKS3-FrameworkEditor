@@ -108,15 +108,20 @@ sub post_subfield_settings {
 
     my $body = $c->req->json;
 
+    my %changes;
+    if (exists $body->{hidden}) {
+        $changes{hidden} = $body->{hidden};
+    }
+    if (exists $body->{value_builder}) {
+        $changes{value_builder} = $body->{value_builder};
+    }
+
     my $schema = Koha::Database->new->schema;
     $schema->resultset('MarcSubfieldStructure')->search({
             frameworkcode => { -in => $body->{frameworks} },
             tagfield      => { -in => $body->{tags} },
             tagsubfield   => { -in => $body->{codes} },
-    })->update_all({
-        hidden => $body->{hidden},
-        value_builder => $body->{value_builder},
-    });
+    })->update_all(\%changes);
 
     return $c->render(
         status => 204,
