@@ -42,7 +42,11 @@ class FrameworkSelector extends HTMLElement {
         const createFrameworkDiv = (fw) => {
             const div = document.createElement('div');
             const input = document.createElement('input');
-            input.id = `framework_${fw.frameworkcode}`;
+            if (fw.frameworkcode === null) {
+                input.id = 'all_frameworks';
+            } else {
+                input.id = `framework_${fw.frameworkcode}`;
+            }
             input.type = 'checkbox';
             input.onchange = () => this.onChange();
             div.append(input);
@@ -57,7 +61,7 @@ class FrameworkSelector extends HTMLElement {
         };
 
         this.inputs = [];
-        const [allDiv, allInput] = createFrameworkDiv({ frameworkcode: '', frameworktext: 'All' });
+        const [allDiv, allInput] = createFrameworkDiv({ frameworkcode: null, frameworktext: 'All' });
         this.fields.append(allDiv);
 
         for (const fw of frameworks) {
@@ -442,7 +446,12 @@ class ChangesPreview extends HTMLElement {
             if (changes.length > 0) {
                 const div = document.createElement('div');
                 const h4 = document.createElement('h5');
-                h4.innerHTML = `Settings change in subfield <strong>${current.tag}${current.code}</strong> in framework <strong>${current.frameworkcode}</strong>:`;
+                h4.innerHTML = `Settings change in subfield <strong>${current.tag}${current.code}</strong>`;
+                if (current.frameworkcode) {
+                     h4.innerHTML += ` in framework <strong>${current.frameworkcode}</strong>:`;
+                } else {
+                     h4.innerHTML += ` in <strong>Default framework</strong>:`;
+                }
                 const ul = document.createElement('ul');
                 for (const change of changes) {
                     const li = document.createElement('li');
@@ -480,7 +489,12 @@ class ChangesPreview extends HTMLElement {
             for (const miss of missing) {
                 const li = document.createElement('li');
                 const type = miss.length > 2 ? 'Subfield' : 'Field';
-                li.innerHTML = `${type} <strong>${miss[1]}${miss[2] || ' (all selected subfields)'}</strong> in framework <strong>${miss[0]}</strong>`;
+                li.innerHTML = `${type} <strong>${miss[1]}${miss[2] || ' (all selected subfields)'}</strong>`;
+                if (miss[0]) {
+                    li.innerHTML += ` in framework <strong>${miss[0]}</strong>`;
+                } else {
+                    li.innerHTML += ` in <strong>Default framework</strong>`;
+                }
                 ul.append(li);
             }
             div.append(h4);

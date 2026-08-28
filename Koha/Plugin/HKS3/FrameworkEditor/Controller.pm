@@ -12,6 +12,11 @@ sub get_frameworks {
 
     my $frameworks = Koha::BiblioFrameworks->search( {}, { order_by => ['frameworktext'] } )->unblessed;
 
+    unshift @$frameworks, {
+        frameworkcode => '',
+        frameworktext => 'Default framework',
+    };
+
     return $c->render(
         status => 200,
         openapi => $frameworks
