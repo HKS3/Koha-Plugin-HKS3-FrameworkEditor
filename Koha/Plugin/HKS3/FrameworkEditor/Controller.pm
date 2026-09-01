@@ -83,6 +83,11 @@ sub get_subfield_settings {
     my $schema = Koha::Database->new->schema;
     my @subfields = map {
         +{
+            liblibrarian  => $_->liblibrarian,
+            libopac       => $_->libopac,
+            repeatable    => !!$_->repeatable,
+            mandatory     => !!$_->mandatory,
+            important     => !!$_->important,
             frameworkcode => $_->frameworkcode,
             tag           => $_->tagfield,
             code          => $_->tagsubfield,
@@ -109,11 +114,15 @@ sub post_subfield_settings {
     my $body = $c->req->json;
 
     my %changes;
-    if (exists $body->{hidden}) {
-        $changes{hidden} = $body->{hidden};
+    for (qw(liblibrarian libopac hidden value_builder)) {
+        if (exists $body->{$_}) {
+            $changes{$_} = $body->{$_};
+        }
     }
-    if (exists $body->{value_builder}) {
-        $changes{value_builder} = $body->{value_builder};
+    for (qw(repeatable mandatory important)) {
+        if (exists $body->{$_}) {
+            $changes{$_} = 0+$body->{$_};
+        }
     }
 
     my $schema = Koha::Database->new->schema;

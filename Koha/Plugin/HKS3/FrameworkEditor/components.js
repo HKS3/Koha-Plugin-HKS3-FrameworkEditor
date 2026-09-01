@@ -196,20 +196,20 @@ class SubfieldEditor extends HTMLElement {
             <details id="basicDetails">
                 <summary> Basic constraints (open to edit) </summary>
                 <div class="grid">
-                    <label for="descriptionStaff"> Description (staff) </label>
-                    <input id="descriptionStaff" type="text" /> 
+                    <label for="liblibrarian"> Description (staff) </label>
+                    <input id="liblibrarian" type="text" />
 
-                    <label for="descriptionOpac"> Description (OPAC) </label>
-                    <input id="descriptionOpac" type="text" /> 
+                    <label for="libopac"> Description (OPAC) </label>
+                    <input id="libopac" type="text" />
 
                     <label for="repeatable"> Repeatable </label>
-                    <input id="repeatable" type="text" /> 
+                    <input id="repeatable" type="checkbox" />
 
                     <label for="mandatory"> Mandatory </label>
-                    <input id="mandatory" type="text" /> 
+                    <input id="mandatory" type="checkbox" />
 
                     <label for="important"> Important </label>
-                    <input id="important" type="text" /> 
+                    <input id="important" type="checkbox" />
                 </div>
             </details>
 
@@ -246,7 +246,7 @@ class SubfieldEditor extends HTMLElement {
         this.append(this.fields);
 
         const inputs = [
-            'descriptionStaff', 'descriptionOpac', 'repeatable', 'mandatory', 'important',
+            'liblibrarian', 'libopac', 'repeatable', 'mandatory', 'important',
             'staff', 'opac', 'editor', 'collapsed',
             'valueBuilder'
         ];
@@ -295,7 +295,16 @@ class SubfieldEditor extends HTMLElement {
     getSettings() {
         let settings = {};
 
-        // XXX basicDetails NYI
+        if (this.sections.basicDetails.open) {
+            settings = {
+                ...settings,
+                liblibrarian: this.inputs.liblibrarian.value,
+                libopac: this.inputs.libopac.value,
+                repeatable: this.inputs.repeatable.checked,
+                mandatory: this.inputs.mandatory.checked,
+                important: this.inputs.important.checked,
+            };
+        }
 
         if (this.sections.advancedDetails.open) {
             settings = {
@@ -411,11 +420,13 @@ class ChangesPreview extends HTMLElement {
             tags,
             codes,
         };
-        if ('hidden' in newSettings) {
-            body.hidden = newSettings.hidden;
-        }
-        if ('value_builder' in newSettings) {
-            body.value_builder = newSettings.value_builder;
+        const settings = [
+            'hidden', 'value_builder', 'liblibrarian', 'libopac', 'repeatable', 'mandatory', 'important'
+        ];
+        for (const key of settings) {
+            if (key in newSettings) {
+                body[key] = newSettings[key];
+            }
         }
 
         fetch("/api/v1/contrib/hks3_framework_editor/subfield_settings", {
@@ -445,6 +456,25 @@ class ChangesPreview extends HTMLElement {
             seen[`${current.frameworkcode}:${current.tag}`] = true;
             seen[`${current.frameworkcode}:${current.tag}:${current.code}`] = true;
             const changes = [];
+
+            const basics = {
+                liblibrarian: "Description (staff)",
+                libopac: "Description (OPAC)",
+                repeatable: "Repeatable",
+                mandatory: "Mandatory",
+                important: "Important",
+            };
+            for (const key of Object.keys(basics)) {
+                if (key in newSettings && current[key] !== newSettings[key]) {
+                    const isEmpty = (value) => {
+                        return value === undefined || value === '';
+                    };
+                    const old = isEmpty(current[key]) ? '<em>(empty)</em>' : current[key];
+                    const neu = isEmpty(newSettings[key]) ? '<em>(empty)</em>' : newSettings[key];
+                    changes.push(`<strong>${basics[key]}</strong> changes from <strong>${old}</strong> to <strong>${neu}</strong>`);
+                }
+            }
+
             if ('hidden' in newSettings && current.hidden !== newSettings.hidden) {
                 const visibility = hiddenToFields(current.hidden);
                 if (visibility.opac != newSettings.opac) {
