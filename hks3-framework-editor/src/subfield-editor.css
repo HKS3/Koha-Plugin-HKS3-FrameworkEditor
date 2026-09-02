@@ -1,0 +1,6 @@
+.grid {
+    display: grid;
+    grid-template-columns: 1fr max-content;
+    gap: 5px;
+    justify-items: start;
+}
