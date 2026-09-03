@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
-import { BASE_URL, HEADERS } from './api.tsx';
+import { getTags } from './api.tsx';
+import './tag-selector.css'
 
 export function TagSelector({ selected, onChange }) {
     const [tagDescriptions, setTagDescriptions] = useState({});
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        fetch(`${BASE_URL}/tags`, { headers: HEADERS }).then((res) => {
-            if (!res.ok) throw new Error(`Failed to load tag descriptions: ${res.status}`);
-            return res.json();
-        }).then(setTagDescriptions).catch(err => setError(err.message));
+        getTags().then(setTagDescriptions).catch(err => setError(err.message));
     }, []);
 
     const onSubmit = (ev) => {
@@ -23,7 +21,7 @@ export function TagSelector({ selected, onChange }) {
     return (
         <fieldset>
             <legend>Select field (tag):</legend>
-            <form onSubmit={ (ev) => onSubmit(ev) }>
+            <form class="grid" onSubmit={ (ev) => onSubmit(ev) }>
               <input
                   type="search"
                   name="tag"
@@ -40,7 +38,8 @@ export function TagSelector({ selected, onChange }) {
             { error && <div> { error } </div> }
             { selected && <span>
                 { selected }
-                { tagDescriptions && tagDescriptions[selected] && <span>{ `(${tagDescriptions[selected]})` }</span> }
+                { tagDescriptions && tagDescriptions[selected] && <span> { `(${tagDescriptions[selected]})` }</span> }
+                &nbsp;
                 <button type="button" onClick={ () => onChange(null) }> Remove </button>
             </span> }
         </fieldset>

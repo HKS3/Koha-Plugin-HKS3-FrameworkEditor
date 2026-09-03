@@ -1,15 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
-import { BASE_URL, HEADERS } from './api.tsx';
+import { getFrameworks } from './api.tsx';
 
 export function FrameworkSelector({ selected, onChange }) {
     const [frameworks, setFrameworks] = useState(null);
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        fetch(`${BASE_URL}/frameworks`, { headers: HEADERS }).then((res) => {
-            if (!res.ok) throw new Error(`Failed to load frameworks: ${res.status}`);
-            return res.json();
-        }).then(setFrameworks).catch(err => setError(err.message));
+        getFrameworks().then(setFrameworks).catch(err => setError(err.message));
     }, []);
 
     const toggle = (code: string) => {

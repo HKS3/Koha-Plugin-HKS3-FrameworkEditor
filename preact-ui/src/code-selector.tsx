@@ -19,7 +19,7 @@ export function CodeSelector({ selected, onChange }) {
     return (
         <fieldset>
             <legend>Select subfields (codes):</legend>
-            <form onSubmit={ (ev) => onSubmit(ev) }>
+            <form class="grid" onSubmit={ (ev) => onSubmit(ev) }>
               <input
                   type="text"
                   name="code"

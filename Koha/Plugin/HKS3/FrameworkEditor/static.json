@@ -1,0 +1,32 @@
+{
+    "/preact-index.css": {
+        "get": {
+            "x-mojo-to": "Static#get",
+            "tags": [ "pluginStatic" ],
+            "operationId": "GetPreactCss",
+            "responses": {
+                "200": {
+                    "description": "prebuilt preact module",
+                    "schema": {
+                      "type": "file"
+                    }
+                }
+            }
+        }
+    },
+    "/preact-index.js": {
+        "get": {
+            "x-mojo-to": "Static#get",
+            "tags": [ "pluginStatic" ],
+            "operationId": "GetPreactApp",
+            "responses": {
+                "200": {
+                    "description": "prebuilt preact module",
+                    "schema": {
+                      "type": "file"
+                    }
+                }
+            }
+        }
+    }
+}

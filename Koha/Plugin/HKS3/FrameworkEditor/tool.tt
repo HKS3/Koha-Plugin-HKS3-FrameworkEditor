@@ -2,6 +2,9 @@
     <title>Framework editor</title>
 [% INCLUDE 'doc-head-close.inc' %]
 
+<script type="module" crossorigin src="/api/v1/contrib/hks3_framework_editor/static/preact-index.js"></script>
+<link rel="stylesheet" crossorigin href="/api/v1/contrib/hks3_framework_editor/static/preact-index.css">
+
 </head>
 <body>
 
@@ -15,28 +18,5 @@
 
     <h1> Framework editor </h1>
 
-    <script nonce="[% Koha.CSPNonce | $raw %]"> [% components %] </script>
-
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
-        <div style="display: flex; flex-wrap: wrap;">
-            <fweditor-fwselector id="frameworks"></fweditor-fwselector>
-            <fweditor-fieldselector
-                id="fields"
-                name="field"
-                descriptionsUrl="/api/v1/contrib/hks3_framework_editor/tags"
-            ></fweditor-fieldselector>
-            <fweditor-fieldselector
-                id="subfields"
-                name="subfield"
-            ></fweditor-fieldselector>
-            <fweditor-subfieldeditor id="subfieldSettings"></fweditor-subfieldeditor>
-        </div>
-        <fweditor-changespreview
-            id="changesPreview"
-            frameworks="frameworks"
-            fields="fields"
-            subfields="subfields"
-            settings="subfieldSettings"
-        ></fweditor-changespreview>
-    </div>
+    <div id="app"></div>
 </div>
