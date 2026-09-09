@@ -19,7 +19,7 @@ use utf8;
 use base qw(Koha::Plugins::Base);
 use Mojo::JSON qw(decode_json encode_json);
 
-our $VERSION = "0.0.2";
+our $VERSION = "0.0.3";
 
 our $metadata = {
     name            => 'Framework Editor',

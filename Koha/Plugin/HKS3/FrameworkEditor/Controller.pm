@@ -4,6 +4,7 @@ use Mojo::Base 'Mojolicious::Controller';
 
 use C4::Context;
 use Koha::BiblioFrameworks;
+use Koha::Caches;
 use Koha::Database;
 use Mojo::JSON qw(decode_json encode_json);
 
@@ -113,6 +114,8 @@ sub post_subfield_settings {
 
     my $body = $c->req->json;
 
+    my $cache = Koha::Caches->get_instance();
+
     my %changes;
     for (qw(liblibrarian libopac hidden value_builder)) {
         if (exists $body->{$_}) {
@@ -131,6 +134,13 @@ sub post_subfield_settings {
             tagfield      => { -in => $body->{tags} },
             tagsubfield   => { -in => $body->{codes} },
     })->update_all(\%changes);
+
+    for my $frameworkcode ($body->{frameworks}->@*) {
+        $cache->clear_from_cache("MarcStructure-0-$frameworkcode");
+        $cache->clear_from_cache("MarcStructure-1-$frameworkcode");
+        $cache->clear_from_cache("MarcSubfieldStructure-$frameworkcode");
+        $cache->clear_from_cache("MarcCodedFields-$frameworkcode");
+    }
 
     return $c->render(
         status => 204,
