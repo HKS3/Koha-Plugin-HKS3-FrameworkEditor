@@ -64,13 +64,18 @@ export function SubfieldEditor({
         <legend>
             Subfield settings:
         </legend>
-        <button type="button"
-            disabled={ !canLoadFromFramework }
-            title={ cannotLoadReason }
-            onClick={ () => onLoadFromFramework() }
-        >
-            Load from framework
-        </button>
+        <div>
+            <button type="button"
+                disabled={ !canLoadFromFramework }
+                title={ cannotLoadReason }
+                onClick={ () => onLoadFromFramework() }
+            >
+                Load from framework
+            </button>
+            { !canLoadFromFramework && <div style="font-size: x-small;">
+                Unavailable: { cannotLoadReason }
+            </div> }
+        </div>
         <details id="basicDetails" open>
             <summary> Basic constraints </summary>
             <div class="grid">
