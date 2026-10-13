@@ -8,9 +8,9 @@ import { ChangesPreview, describeChanges } from './changes-preview.tsx';
 import { getSubfieldSettings, setSubfieldSettings } from './api.tsx';
 
 export function App() {
-    const [frameworks, setFrameworks] = useState([]);
-    const [tag, setTag] = useState('');
-    const [codes, setCodes] = useState([]);
+    const [frameworks, setFrameworks] = useState(['BKS']);
+    const [tag, setTag] = useState('856');
+    const [codes, setCodes] = useState(['u']);
     const [settings, setSettings] = useState({});
     const [canLoadFromFramework, setCanLoadFromFramework] = useState(false);
     const [cannotLoadReason, setCannotLoadReason] = useState(null);

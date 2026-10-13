@@ -3,9 +3,12 @@ package Koha::Plugin::HKS3::FrameworkEditor::Controller;
 use Mojo::Base 'Mojolicious::Controller';
 
 use C4::Context;
+use Koha::AuthorisedValueCategories;
+use Koha::Authority::Types;
 use Koha::BiblioFrameworks;
 use Koha::Caches;
 use Koha::Database;
+use List::MoreUtils qw(uniq);
 use Mojo::JSON qw(decode_json encode_json);
 
 sub get_frameworks {
@@ -21,6 +24,24 @@ sub get_frameworks {
     return $c->render(
         status => 200,
         openapi => $frameworks
+    );
+}
+
+sub get_authorised_values {
+    my $c = shift->openapi->valid_input or return;
+    my @avs = Koha::AuthorisedValueCategories->search->get_column('category_name');
+    return $c->render(
+        status => 200,
+        openapi => \@avs,
+    );
+}
+
+sub get_authtypecodes {
+    my $c = shift->openapi->valid_input or return;
+    my @atcs = uniq( "", map { $_->authtypecode } Koha::Authority::Types->search->as_list );
+    return $c->render(
+        status => 200,
+        openapi => \@atcs,
     );
 }
 
@@ -94,6 +115,9 @@ sub get_subfield_settings {
             code          => $_->tagsubfield,
             hidden        => $_->hidden,
             value_builder => $_->value_builder,
+            authtypecode  => $_->authtypecode,
+            defaultvalue  => $_->defaultvalue,
+            authorised_value => $_->authorised_value,
         }
     } $schema->resultset('MarcSubfieldStructure')->search(
         {

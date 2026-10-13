@@ -59,3 +59,17 @@ export function getValueBuilders(): Promise<string[]> {
         return res.json();
     });
 }
+
+export function getAuthorisedValues(): Promise<string[]> {
+    return fetch(`${BASE_URL}/authorised_values`).then((res) => {
+        if (!res.ok) throw new Error(`Failed to load authorised_values: ${res.status}`);
+        return res.json();
+    });
+}
+
+export function getAuthTypeCodes(): Promise<string[]> {
+    return fetch(`${BASE_URL}/authtypecodes`).then((res) => {
+        if (!res.ok) throw new Error(`Failed to load authtypecodes: ${res.status}`);
+        return res.json();
+    });
+}

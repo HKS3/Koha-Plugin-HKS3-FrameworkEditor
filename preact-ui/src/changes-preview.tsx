@@ -59,6 +59,15 @@ export function describeChanges(frameworks, fields, subfields, currentSettings: 
         if ('value_builder' in newSettings && current.value_builder !== newSettings.value_builder) {
             changes.push(`<strong>Value builder</strong> changes to <strong>${newSettings.value_builder || "none"}</strong> (from ${current.value_builder || "none"})`);
         }
+        if ('defaultvalue' in newSettings && current.defaultvalue !== newSettings.defaultvalue) {
+            changes.push(`<strong>Default value</strong> changes to <strong>${newSettings.defaultvalue || "none"}</strong> (from ${current.defaultvalue || "none"})`);
+        }
+        if ('authorised_value' in newSettings && current.authorised_value !== newSettings.authorised_value) {
+            changes.push(`<strong>Authorised value</strong> changes to <strong>${newSettings.authorised_value || "none"}</strong> (from ${current.authorised_value || "none"})`);
+        }
+        if ('authtypecode' in newSettings && current.authtypecode !== newSettings.authtypecode) {
+            changes.push(`<strong>Thesaurus</strong> changes to <strong>${newSettings.authtypecode || "none"}</strong> (from ${current.authtypecode || "none"})`);
+        }
         if (changes.length > 0) {
             described.subfields.push({
                 frameworkcode: current.frameworkcode,

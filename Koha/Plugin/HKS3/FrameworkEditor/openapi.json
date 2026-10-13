@@ -37,6 +37,44 @@
       }
     }
   },
+  "/authorised_values": {
+    "get": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#get_authorised_values",
+      "operationId": "getauthorisedvalues",
+      "tags": [],
+      "parameters": [],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "200": {
+          "description": "A list of available authorised values",
+          "schema": {
+            "type": "array"
+          }
+        }
+      }
+    }
+  },
+  "/authtypecodes": {
+    "get": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#get_authtypecodes",
+      "operationId": "getauthtypecodes",
+      "tags": [],
+      "parameters": [],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "200": {
+          "description": "A list of available authtypecodes (aka Thesauruses)",
+          "schema": {
+            "type": "array"
+          }
+        }
+      }
+    }
+  },
   "/value_builders": {
     "get": {
       "x-mojo-to": "HKS3::FrameworkEditor::Controller#get_value_builders",
@@ -133,6 +171,18 @@
               "hidden": {
                 "description": "new value of the 'hidden' field",
                 "type": "number"
+              },
+              "authtypecode": {
+                "description": "aka thesaurus in the framework editor",
+                "type": "string"
+              },
+              "defaultvalue": {
+                "description": "default value",
+                "type": "string"
+              },
+              "authorised_value": {
+                "description": "authorised value",
+                "type": "string"
               },
               "value_builder": {
                 "description": "new value for the value_builder (plugin)",

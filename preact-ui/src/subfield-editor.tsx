@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { getValueBuilders } from './api.tsx';
+import { getAuthorisedValues, getAuthTypeCodes, getValueBuilders } from './api.tsx';
 import './subfield-editor.css'
 
 // https://wiki.koha-community.org/wiki/Hidden_values
@@ -45,10 +45,14 @@ export function SubfieldEditor({
     onLoadFromFramework
 }) {
     const [valueBuilders, setValueBuilders] = useState(null);
+    const [authorisedValues, setAuthorisedValues] = useState(null);
+    const [authTypeCodes, setAuthTypeCodes] = useState(null);
     const [error, setError] = useState(null);
 
     useEffect(() => {
         getValueBuilders().then(setValueBuilders).catch(err => setError(err.message));
+        getAuthorisedValues().then(setAuthorisedValues).catch(err => setError(err.message));
+        getAuthTypeCodes().then(setAuthTypeCodes).catch(err => setError(err.message));
     }, []);
 
     const update = (key, value) => {
@@ -114,6 +118,12 @@ export function SubfieldEditor({
         <details id="advancedDetails" open>
             <summary> Advanced constraints </summary>
             <div class="grid">
+                <label for="defaultvalue"> Default value </label>
+                <input id="defaultvalue" type="text"
+                    value={ settings.defaultvalue }
+                    onChange={ (e) => update('defaultvalue', e.target.value) }
+                />
+
                 <label for="staff"> Visible in Staff </label>
                 <input id="staff" type="checkbox"
                     checked={ settings.staff }
@@ -143,10 +153,31 @@ export function SubfieldEditor({
         <details id="otherDetails" open>
             <summary> Other options </summary>
             <div class="grid">
+                <label for="authorised_value"> Authorised value </label>
+                <select
+                    id="authorised_value"
+                    disabled={ !authorisedValues }
+                    value={ settings.authorised_value }
+                    onChange={ (e) => update('authorised_value', e.target.value) }
+                >
+                    { !authorisedValues && <option> Loading... </option> }
+                    { authorisedValues?.map(av => <option value={ av }> { av } </option>) }
+                </select>
+
+                <label for="authtypecode"> Thesaurus </label>
+                <select
+                    id="authtypecode"
+                    disabled={ !authTypeCodes }
+                    value={ settings.authtypecode }
+                    onChange={ (e) => update('authtypecode', e.target.value) }
+                >
+                    { !authTypeCodes && <option> Loading... </option> }
+                    { authTypeCodes?.map(atc => <option value={ atc }> { atc } </option>) }
+                </select>
+
                 <label for="valueBuilder"> Value builder </label>
                 <select
                     id="valueBuilder"
-                    type="checkbox"
                     disabled={ !valueBuilders }
                     value={ settings.value_builder }
                     onChange={ (e) => update('value_builder', e.target.value) }
