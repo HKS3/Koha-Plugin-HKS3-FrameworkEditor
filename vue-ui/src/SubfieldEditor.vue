@@ -17,6 +17,18 @@ const authorisedValues = ref<string[]|null>(null);
 const authTypeCodes    = ref<string[]|null>(null);
 const error            = ref<string|null>(null);
 
+interface Sections {
+    basic: boolean,
+    advanced: boolean,
+    other: boolean,
+}
+
+const sectionsOpen = ref<Sections>({
+    basic: true,
+    advanced: true,
+    other: true,
+});
+
 onMounted(() => {
     getValueBuilders().then(v => valueBuilders.value = v).catch(err => error.value = err.message);
     getAuthorisedValues().then(v => authorisedValues.value = v).catch(err => error.value = err.message);
@@ -30,6 +42,13 @@ const update = (key: string, value: any) => {
     };
     next.hidden = fieldsToHidden(!!next.opac, !!next.staff, !!next.editor, !!next.collapsed);
     settings.value = next;
+};
+
+const toggleDetails = (id: keyof Sections, e: any) => {
+    sectionsOpen.value = {
+        ...sectionsOpen.value,
+        [id]: e.target.open,
+    };
 };
 </script>
 
@@ -50,7 +69,7 @@ const update = (key: string, value: any) => {
                 Unavailable: {{ cannotLoadReason }}
             </div>
         </div>
-        <details id="basicDetails" open>
+        <details id="basicDetails" :open="sectionsOpen.basic" @toggle="(e: any) => toggleDetails('basic', e)">
             <summary> Basic constraints </summary>
             <div class="grid">
                 <label for="liblibrarian"> Description (staff) </label>
@@ -85,7 +104,7 @@ const update = (key: string, value: any) => {
             </div>
         </details>
 
-        <details id="advancedDetails" open>
+        <details id="advancedDetails" :open="sectionsOpen.advanced" @toggle="(e: any) => toggleDetails('advanced', e)">
             <summary> Advanced constraints </summary>
             <div class="grid">
                 <label for="defaultvalue"> Default value </label>
@@ -120,7 +139,7 @@ const update = (key: string, value: any) => {
             </div>
         </details>
 
-        <details id="otherDetails" open>
+        <details id="otherDetails" :open="sectionsOpen.other" @toggle="(e: any) => toggleDetails('other', e)">
             <summary> Other options </summary>
             <div class="grid">
                 <label for="authorised_value"> Authorised value </label>
