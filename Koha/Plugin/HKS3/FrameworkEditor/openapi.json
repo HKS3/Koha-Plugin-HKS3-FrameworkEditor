@@ -174,19 +174,19 @@
               },
               "authtypecode": {
                 "description": "aka thesaurus in the framework editor",
-                "type": "string"
+                "type": ["string", "null"]
               },
               "defaultvalue": {
                 "description": "default value",
-                "type": "string"
+                "type": ["string", "null"]
               },
               "authorised_value": {
                 "description": "authorised value",
-                "type": "string"
+                "type": ["string", "null"]
               },
               "value_builder": {
                 "description": "new value for the value_builder (plugin)",
-                "type": "string"
+                "type": ["string", "null"]
               }
             }
           }

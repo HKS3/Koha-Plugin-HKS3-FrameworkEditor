@@ -1,7 +1,49 @@
-import { useEffect, useState } from 'preact/hooks';
-import { hiddenToFields } from './subfield-editor.tsx';
+// https://wiki.koha-community.org/wiki/Hidden_values
+// [hidden, opac, staff, editor, collapsed]
+// we deliberately pretend Flagged (-8) does not exist,
+// since nobody really knows what it does:
+// see https://bugs.koha-community.org/bugzilla3/show_bug.cgi?id=14772
+const hiddenMap = [
+    [-7, 1, 0, 0, 1],
+    [-6, 1, 1, 0, 0],
+    [-5, 1, 1, 0, 1],
+    [-4, 1, 0, 0, 0],
+    [-3, 1, 0, 1, 1],
+    [-2, 1, 0, 1, 0],
+    [-1, 1, 1, 1, 1],
+    [ 0, 1, 1, 1, 0],
+    [ 1, 0, 1, 1, 1],
+    [ 2, 0, 0, 1, 0],
+    [ 3, 0, 0, 1, 1],
+    [ 4, 0, 1, 1, 0],
+    [ 5, 0, 0, 0, 1],
+    [ 6, 0, 1, 0, 0],
+    [ 7, 0, 1, 0, 1],
+    [ 8, 0, 0, 0, 0],
+];
 
-interface ChangeDescription {
+export function hiddenToFields(hidden: number) {
+    const arr = hiddenMap.find(arr => arr[0] == hidden);
+    if (!arr) {
+        throw new Error(`Invalid hidden value '${hidden}'`);
+    }
+    return { opac: arr[1], staff: arr[2], editor: arr[3], collapsed: arr[4] };
+}
+
+export function fieldsToHidden(opac: boolean, staff: boolean, editor: boolean, collapsed: boolean): number {
+    const hidden = hiddenMap.find(
+        arr => arr[1] == +opac && arr[2] == +staff && arr[3] == +editor && arr[4] == +collapsed
+    )?.[0];
+
+    if (hidden == undefined) {
+        throw new Error(`Hidden not found for the given combination`);
+    }
+
+    return hidden;
+}
+
+
+export interface ChangeDescription {
     subfields: {
         frameworkcode: string,
         tag: string,
@@ -11,19 +53,19 @@ interface ChangeDescription {
     missing: any[];
 }
 
-export function describeChanges(frameworks, fields, subfields, currentSettings: any[], newSettings: any): ChangeDescription {
-    const seen = {};
+export function describeChanges(frameworks: string[], fields: string[], subfields: string[], currentSettings: any[], newSettings: any): ChangeDescription {
+    const seen: { [key: string]: boolean } = {};
     const described: ChangeDescription = {
         subfields: [],
         missing: [],
     };
-  
+
     for (const current of currentSettings) {
         seen[`${current.frameworkcode}:${current.tag}`] = true;
         seen[`${current.frameworkcode}:${current.tag}:${current.code}`] = true;
         const changes = [];
-  
-        const basics = {
+
+        const basics: { [key: string]: string } = {
             liblibrarian: "Description (staff)",
             libopac: "Description (OPAC)",
             repeatable: "Repeatable",
@@ -32,7 +74,7 @@ export function describeChanges(frameworks, fields, subfields, currentSettings: 
         };
         for (const key of Object.keys(basics)) {
             if (key in newSettings && current[key] !== newSettings[key]) {
-                const isEmpty = (value) => {
+                const isEmpty = (value: string|undefined) => {
                     return value === undefined || value === '';
                 };
                 const old = isEmpty(current[key]) ? '<em>(empty)</em>' : current[key];
@@ -40,7 +82,7 @@ export function describeChanges(frameworks, fields, subfields, currentSettings: 
                 changes.push(`<strong>${basics[key]}</strong> changes from <strong>${old}</strong> to <strong>${neu}</strong>`);
             }
         }
-  
+
         if ('hidden' in newSettings && current.hidden !== newSettings.hidden) {
             const visibility = hiddenToFields(current.hidden);
             if (visibility.opac != newSettings.opac) {
@@ -93,57 +135,4 @@ export function describeChanges(frameworks, fields, subfields, currentSettings: 
     }
 
     return described;
-}
-  
-export function ChangesPreview({ changes, onApply, onPreview }) {
-    return (
-        <fieldset>
-            <legend>Changes preview:</legend>
-
-            <div>
-              <button
-                type='button'
-                class='btn btn-secondary'
-                onClick={ () => onPreview() }
-              >
-                Preview changes
-              </button>
-            </div>
-
-            { changes?.subfields && changes.subfields.map(desc => <div>
-                <h5>
-                    Settings change in subfield <strong> {desc.tag}_{desc.code}</strong>
-                    { desc.frameworkcode && <span> in framework <strong>{desc.frameworkcode}</strong>:</span> }
-                    { !desc.frameworkcode && <span> in <strong>Default framework</strong>:</span> }
-                    <ul>
-                        { desc.changes.map(change => <li dangerouslySetInnerHTML={{ __html: change }} />) }
-                    </ul>
-                </h5>
-            </div>) }
-
-            { changes?.missing?.length > 0 && <div>
-                <h5> Missing (sub)fields: </h5>
-                <ul>
-                { changes.missing.map(desc => <li>
-                    { desc.length > 2 ? 'Subfield ' : 'Field ' }
-                    <strong>{ desc[1] }{ desc[2] ? `_${desc[2]}` : ' (all selected subfields)' }</strong>
-                    { desc[0] && <span> in framework <strong>{ desc[0] }</strong> </span> }
-                    { !desc[0] && <span> in <strong>Default framework</strong> </span> }
-                </li>) }
-                </ul>
-            </div> }
-
-            { (changes?.subfields.length == 0 && changes?.missing.length == 0) && <span> No changes needed </span> }
-
-            { (changes?.subfields.length > 0) && <div>
-              <button
-                type='button'
-                class='btn btn-primary'
-                onClick={ () => onApply() }
-              >
-                Apply changes
-              </button>
-            </div> }
-        </fieldset>
-    );
 }

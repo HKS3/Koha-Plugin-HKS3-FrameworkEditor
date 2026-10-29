@@ -1,9 +1,9 @@
 .PHONY: install
 
 build:
-	cd preact-ui && npm run build
-	cp preact-ui/dist/assets/index-*.js Koha/Plugin/HKS3/FrameworkEditor/preact-index.js
-	cp preact-ui/dist/assets/index-*.css Koha/Plugin/HKS3/FrameworkEditor/preact-index.css
+	cd vue-ui && npm run build
+	cp vue-ui/dist/assets/index-*.js Koha/Plugin/HKS3/FrameworkEditor/ui-index.js
+	cp vue-ui/dist/assets/index-*.css Koha/Plugin/HKS3/FrameworkEditor/ui-index.css
 	zip -r plugin.kpz Koha
 
 install: build

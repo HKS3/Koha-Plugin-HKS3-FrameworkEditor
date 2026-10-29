@@ -1,12 +1,12 @@
 {
-    "/preact-index.css": {
+    "/ui-index.css": {
         "get": {
             "x-mojo-to": "Static#get",
             "tags": [ "pluginStatic" ],
-            "operationId": "GetPreactCss",
+            "operationId": "GetVueCss",
             "responses": {
                 "200": {
-                    "description": "prebuilt preact module",
+                    "description": "prebuilt vue ui module",
                     "schema": {
                       "type": "file"
                     }
@@ -14,14 +14,14 @@
             }
         }
     },
-    "/preact-index.js": {
+    "/ui-index.js": {
         "get": {
             "x-mojo-to": "Static#get",
             "tags": [ "pluginStatic" ],
-            "operationId": "GetPreactApp",
+            "operationId": "GetVueApp",
             "responses": {
                 "200": {
-                    "description": "prebuilt preact module",
+                    "description": "prebuilt vue ui module",
                     "schema": {
                       "type": "file"
                     }
