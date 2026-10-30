@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// import { ChangeDescription } from './utils';
+import type { ChangeDescription } from './utils';
 
-const props = defineProps<{
-    changes: any|null,
+defineProps<{
+    changes: ChangeDescription|null,
 }>();
 
 const emit = defineEmits({
@@ -38,7 +38,7 @@ const emit = defineEmits({
             </div>
         </template>
 
-        <div v-if="changes?.missing?.length > 0">
+        <div v-if="changes?.missing && changes.missing.length > 0">
             <h5> Missing (sub)fields: </h5>
             <ul>
                 <li v-for="desc in changes.missing">
@@ -52,7 +52,7 @@ const emit = defineEmits({
 
         <span v-if="changes?.subfields.length == 0 && changes?.missing.length == 0"> No changes needed </span>
 
-        <div v-if="changes?.subfields.length > 0">
+        <div v-if="changes?.subfields && changes.subfields.length > 0">
           <button
             type='button'
             class='btn btn-primary'

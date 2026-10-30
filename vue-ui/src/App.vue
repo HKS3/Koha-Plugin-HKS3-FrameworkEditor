@@ -5,16 +5,17 @@ import TagSelector from './TagSelector.vue';
 import CodeSelector from './CodeSelector.vue';
 import SubfieldEditor from './SubfieldEditor.vue';
 import ChangesPreview from './ChangesPreview.vue';
-import { describeChanges, hiddenToFields } from './utils';
+import { describeChanges, EditedSettings } from './utils';
+import type { ChangeDescription } from './utils';
 import { getSubfieldSettings, setSubfieldSettings } from './api';
 
 const frameworks           = ref(['BKS']);
 const tag                  = ref('856');
 const codes                = ref(['u']);
-const settings             = ref({});
+const settings             = ref(new EditedSettings());
 const canLoadFromFramework = ref(false);
 const cannotLoadReason     = ref<string|null>(null);
-const changes              = ref<any|null>(null);
+const changes              = ref<ChangeDescription|null>(null);
 
 watch([frameworks, tag, codes, settings], () => {
     changes.value = null;
@@ -32,10 +33,7 @@ watch([frameworks, codes], () => {
 const loadSettingsFromFramework = () => {
     getSubfieldSettings(frameworks.value, [tag.value], codes.value).then(s => {
         if (s.length == 1) {
-            settings.value = {
-                ...s[0],
-                ...hiddenToFields(s[0].hidden),
-            };
+            settings.value = EditedSettings.fromApiSettings(s[0]!);
         } else if (s.length == 0) {
             canLoadFromFramework.value = false;
             cannotLoadReason.value = 'No subfields found';
@@ -53,12 +51,12 @@ const loadSettingsFromFramework = () => {
 
 const previewChanges = () => {
     getSubfieldSettings(frameworks.value, [tag.value], codes.value).then(currentSettings => {
-        changes.value = describeChanges(frameworks.value, [tag.value], codes.value, currentSettings, settings.value);
+        changes.value = describeChanges(frameworks.value, [tag.value], codes.value, currentSettings, settings.value.toApiSettings());
     });
 };
 
 const applyChanges = () => {
-    setSubfieldSettings(frameworks.value, [tag.value], codes.value, settings.value).then(
+    setSubfieldSettings(frameworks.value, [tag.value], codes.value, settings.value.toApiSettings()).then(
         () => previewChanges()
     ).catch(err => {
         console.error(err.message);

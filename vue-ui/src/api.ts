@@ -7,11 +7,44 @@ export function getFrameworks(): Promise<{ frameworkcode: string, frameworktext:
     });
 }
 
+export interface SubfieldSettings {
+    liblibrarian: string,
+    libopac: string,
+
+    repeatable: boolean,
+    mandatory: boolean,
+    important: boolean,
+    defaultValue?: string,
+
+    hidden: number,
+
+    authorised_value?: string,
+    authtypecode?: string,
+    value_builder?: string,
+}
+
+// same as above, but all optional
+export interface NewSubfieldSettings {
+    liblibrarian?: string,
+    libopac?: string,
+
+    repeatable?: boolean,
+    mandatory?: boolean,
+    important?: boolean,
+    defaultValue?: string,
+
+    hidden?: number,
+
+    authorised_value?: string,
+    authtypecode?: string,
+    value_builder?: string,
+}
+
 export function getSubfieldSettings(
     frameworks: string[],
     tags: string[],
     codes: string[],
-): Promise<any> {
+): Promise<SubfieldSettings[]> {
     const params = new URLSearchParams();
     params.set('frameworks', frameworks.join(','));
     params.set('tags', tags.join(','));
@@ -27,7 +60,7 @@ export function setSubfieldSettings(
     frameworks: string[],
     tags: string[],
     codes: string[],
-    settings: any,
+    settings: NewSubfieldSettings,
 ): Promise<{}> {
     return fetch(`${BASE_URL}/subfield_settings`, {
         method: "POST",

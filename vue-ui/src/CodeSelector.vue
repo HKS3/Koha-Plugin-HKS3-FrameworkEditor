@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-
 const selected = defineModel<string[]>({ required: true });
 
 const onSubmit = (ev: Event) => {

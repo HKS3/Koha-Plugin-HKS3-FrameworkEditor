@@ -19,8 +19,6 @@ const toggle = (code: string) => {
     selected.value = selected.value.includes(code)
         ? selected.value.filter(c => c !== code)
         : [...selected.value, code];
-
-    console.debug(selected.value);
 };
 
 const toggleAll = (event: Event) => {
@@ -28,7 +26,6 @@ const toggleAll = (event: Event) => {
     selected.value = checked && frameworks.value
         ? frameworks.value.map(f => f.frameworkcode)
         : [];
-    console.debug(selected.value);
 };
 
 </script>
@@ -56,7 +53,7 @@ const toggleAll = (event: Event) => {
                 :checked="selected.includes(fw.frameworkcode)"
                 @change="toggle(fw.frameworkcode)"
             />
-            <label :for="`framework_${fw.frameworkcode}`"> {{ fw.frameworktext }} </label>
+            <label :for="`framework_${fw.frameworkcode}`"> {{ fw.frameworktext }} <span v-if="fw.frameworkcode"> ({{ fw.frameworkcode }}) </span> </label>
         </div>
     </fieldset>
 </template>

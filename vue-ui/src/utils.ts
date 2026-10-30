@@ -1,3 +1,5 @@
+import type { NewSubfieldSettings, SubfieldSettings } from './api';
+
 // https://wiki.koha-community.org/wiki/Hidden_values
 // [hidden, opac, staff, editor, collapsed]
 // we deliberately pretend Flagged (-8) does not exist,
@@ -27,7 +29,7 @@ export function hiddenToFields(hidden: number) {
     if (!arr) {
         throw new Error(`Invalid hidden value '${hidden}'`);
     }
-    return { opac: arr[1], staff: arr[2], editor: arr[3], collapsed: arr[4] };
+    return { opac: !!arr[1], staff: !!arr[2], editor: !!arr[3], collapsed: !!arr[4] };
 }
 
 export function fieldsToHidden(opac: boolean, staff: boolean, editor: boolean, collapsed: boolean): number {
@@ -42,6 +44,112 @@ export function fieldsToHidden(opac: boolean, staff: boolean, editor: boolean, c
     return hidden;
 }
 
+export class EditedSettings {
+    basic: {
+        enabled:      boolean,
+
+        liblibrarian: string,
+        libopac:      string,
+
+        repeatable:   boolean,
+        mandatory:    boolean,
+        important:    boolean,
+    }
+
+    advanced: {
+        enabled:       boolean,
+
+        defaultValue?: string,
+        staff:         boolean,
+        opac:          boolean,
+        editor:        boolean,
+        collapsed:     boolean,
+    }
+
+    other: {
+        enabled:           boolean,
+
+        authorised_value?: string,
+        authtypecode?:     string,
+        value_builder?:    string,
+    }
+
+    constructor() {
+        this.basic = {
+            enabled:      true,
+            liblibrarian: '',
+            libopac:      '',
+            repeatable:   false,
+            mandatory:    false,
+            important:    false,
+        };
+
+        this.advanced = {
+            enabled:       true,
+            staff:         true,
+            opac:          true,
+            editor:        false,
+            collapsed:     false,
+        };
+
+        this.other = {
+            enabled: true,
+        };
+    }
+
+    public static fromApiSettings(api: SubfieldSettings): EditedSettings {
+        const ret = new EditedSettings();
+
+        ret.basic = {
+            enabled:      true,
+            liblibrarian: api.liblibrarian,
+            libopac:      api.libopac,
+            repeatable:   api.repeatable,
+            mandatory:    api.mandatory,
+            important:    api.important,
+        };
+
+        ret.advanced = {
+            enabled:      true,
+            defaultValue: api.defaultValue,
+            ...hiddenToFields(api.hidden),
+        };
+
+        ret.other = {
+            enabled:          true,
+            authorised_value: api.authorised_value,
+            authtypecode:     api.authtypecode,
+            value_builder:    api.value_builder,
+        };
+
+        return ret;
+    }
+
+    public toApiSettings(): NewSubfieldSettings {
+        let ret: NewSubfieldSettings = {};
+
+        if (this.basic.enabled) {
+            ret = {
+                ...ret,
+                ...this.basic,
+            };
+        }
+
+        if (this.advanced.enabled) {
+            ret.defaultValue = this.advanced.defaultValue;
+            ret.hidden = fieldsToHidden(this.advanced.opac, this.advanced.staff, this.advanced.editor, this.advanced.collapsed);
+        }
+
+        if (this.other.enabled) {
+            ret = {
+                ...ret,
+                ...this.other,
+            };
+        }
+
+        return ret;
+    }
+}
 
 export interface ChangeDescription {
     subfields: {
@@ -50,7 +158,7 @@ export interface ChangeDescription {
         code: string,
         changes: string[],
     }[];
-    missing: any[];
+    missing: string[][];
 }
 
 export function describeChanges(frameworks: string[], fields: string[], subfields: string[], currentSettings: any[], newSettings: any): ChangeDescription {
@@ -85,17 +193,18 @@ export function describeChanges(frameworks: string[], fields: string[], subfield
 
         if ('hidden' in newSettings && current.hidden !== newSettings.hidden) {
             const visibility = hiddenToFields(current.hidden);
-            if (visibility.opac != newSettings.opac) {
-                changes.push(`<strong>Opac</strong> visibility changes to <strong>${newSettings.opac}</strong>`);
+            const newVisibility = hiddenToFields(newSettings.hidden);
+            if (visibility.opac != newVisibility.opac) {
+                changes.push(`<strong>Opac</strong> visibility changes to <strong>${newVisibility.opac}</strong>`);
             }
-            if (visibility.staff != newSettings.staff) {
-                changes.push(`<strong>Staff</strong> visibility changes to <strong>${newSettings.staff}</strong>`);
+            if (visibility.staff != newVisibility.staff) {
+                changes.push(`<strong>Staff</strong> visibility changes to <strong>${newVisibility.staff}</strong>`);
             }
-            if (visibility.editor != newSettings.editor) {
-                changes.push(`<strong>Editor</strong> visibility changes to <strong>${newSettings.editor}</strong>`);
+            if (visibility.editor != newVisibility.editor) {
+                changes.push(`<strong>Editor</strong> visibility changes to <strong>${newVisibility.editor}</strong>`);
             }
-            if (visibility.collapsed != newSettings.collapsed) {
-                changes.push(`<strong>Collapsed</strong> visibility changes to <strong>${newSettings.collapsed}</strong>`);
+            if (visibility.collapsed != newVisibility.collapsed) {
+                changes.push(`<strong>Collapsed</strong> visibility changes to <strong>${newVisibility.collapsed}</strong>`);
             }
         }
         if ('value_builder' in newSettings && current.value_builder !== newSettings.value_builder) {
