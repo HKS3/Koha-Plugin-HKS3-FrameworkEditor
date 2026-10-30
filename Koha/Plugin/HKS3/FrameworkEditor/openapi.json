@@ -94,6 +94,68 @@
       }
     }
   },
+  "/create_subfields": {
+    "post": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#create_subfields",
+      "operationId": "createsubfields",
+      "tags": [],
+      "consumes": ["application/json"],
+      "parameters": [
+        {
+          "name": "body",
+          "in": "body",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "frameworks": {
+                "description": "list of frameworkcodes to add subfields to",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "tags": {
+                "description": "list of tags (fields) to add subfields to",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "codes": {
+                "description": "list of codes (subfields) to create",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "hidden": {
+                "description": "value of the 'hidden' field",
+                "type": "number"
+              },
+              "authtypecode": {
+                "description": "aka thesaurus in the framework editor",
+                "type": ["string", "null"]
+              },
+              "defaultvalue": {
+                "description": "default value",
+                "type": ["string", "null"]
+              },
+              "authorised_value": {
+                "description": "authorised value",
+                "type": ["string", "null"]
+              },
+              "value_builder": {
+                "description": "new value for the value_builder (plugin)",
+                "type": ["string", "null"]
+              }
+            }
+          }
+        }
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "204": {
+          "description": "success"
+        }
+      }
+    }
+  },
   "/subfield_settings": {
     "get": {
       "x-mojo-to": "HKS3::FrameworkEditor::Controller#get_subfield_settings",
@@ -126,19 +188,7 @@
         "application/json"
       ],
       "responses": {
-        "200": {
-          "description": "A list of MARC value builders (plugins)",
-          "schema": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "hidden": { "type": "number" },
-                "plugin": { "type": "string" }
-              }
-            }
-          }
-        }
+        "200": { "description": "all the props" }
       }
     },
     "post": {

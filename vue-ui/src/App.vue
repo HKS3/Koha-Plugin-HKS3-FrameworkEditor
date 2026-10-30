@@ -7,11 +7,11 @@ import SubfieldEditor from './SubfieldEditor.vue';
 import ChangesPreview from './ChangesPreview.vue';
 import { describeChanges, EditedSettings } from './utils';
 import type { ChangeDescription } from './utils';
-import { getSubfieldSettings, setSubfieldSettings } from './api';
+import { createSubfields, getSubfieldSettings, setSubfieldSettings } from './api';
 
 const frameworks           = ref(['BKS']);
-const tag                  = ref('856');
-const codes                = ref(['u']);
+const tag                  = ref('650');
+const codes                = ref(['a']);
 const settings             = ref(new EditedSettings());
 const canLoadFromFramework = ref(false);
 const cannotLoadReason     = ref<string|null>(null);
@@ -62,6 +62,14 @@ const applyChanges = () => {
         console.error(err.message);
     });
 };
+
+const addMissingSubfields = (subfields: string[]) => {
+    createSubfields(frameworks.value, [tag.value], subfields, settings.value.toApiSettings()).then(
+        () => previewChanges()
+    ).catch(err => {
+        console.error(err.message);
+    });
+};
 </script>
 
 <template>
@@ -82,6 +90,7 @@ const applyChanges = () => {
               :changes="changes"
               @preview="previewChanges"
               @apply="applyChanges"
+              @addMissingSubfields="addMissingSubfields"
           />
       </div>
   </div>

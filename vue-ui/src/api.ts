@@ -79,6 +79,29 @@ export function setSubfieldSettings(
     });
 }
 
+export function createSubfields(
+    frameworks: string[],
+    tags: string[],
+    codes: string[],
+    settings: NewSubfieldSettings,
+): Promise<{}> {
+    return fetch(`${BASE_URL}/create_subfields`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            frameworks,
+            tags,
+            codes,
+            ...settings,
+        }),
+    }).then(res => {
+        if (!res.ok) throw new Error(`Failed to create subfields: ${res.status}`);
+        return {};
+    });
+}
+
 export function getTags(): Promise<{ [tag: string]: string }> {
     return fetch(`${BASE_URL}/tags`).then((res) => {
         if (!res.ok) throw new Error(`Failed to tag descriptions: ${res.status}`);

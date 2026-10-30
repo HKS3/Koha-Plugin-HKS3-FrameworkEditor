@@ -117,7 +117,7 @@ sub get_subfield_settings {
             value_builder => $_->value_builder,
             authtypecode  => $_->authtypecode,
             defaultvalue  => $_->defaultvalue,
-            authorised_value => $_->authorised_value,
+            authorised_value => $_->get_column('authorised_value'),
         }
     } $schema->resultset('MarcSubfieldStructure')->search(
         {
@@ -138,10 +138,8 @@ sub post_subfield_settings {
 
     my $body = $c->req->json;
 
-    my $cache = Koha::Caches->get_instance();
-
     my %changes;
-    for (qw(liblibrarian libopac hidden value_builder)) {
+    for (qw(liblibrarian libopac hidden value_builder authtypecode defaultvalue authorised_value)) {
         if (exists $body->{$_}) {
             $changes{$_} = $body->{$_};
         }
@@ -159,6 +157,51 @@ sub post_subfield_settings {
             tagsubfield   => { -in => $body->{codes} },
     })->update_all(\%changes);
 
+    my $cache = Koha::Caches->get_instance();
+    for my $frameworkcode ($body->{frameworks}->@*) {
+        $cache->clear_from_cache("MarcStructure-0-$frameworkcode");
+        $cache->clear_from_cache("MarcStructure-1-$frameworkcode");
+        $cache->clear_from_cache("MarcSubfieldStructure-$frameworkcode");
+        $cache->clear_from_cache("MarcCodedFields-$frameworkcode");
+    }
+
+    return $c->render(
+        status => 204,
+        openapi => {},
+    );
+}
+
+sub create_subfields {
+    my $c = shift->openapi->valid_input or return;
+
+    my $body = $c->req->json;
+
+    my $schema = Koha::Database->new->schema;
+
+    my $cache = Koha::Caches->get_instance();
+    for my $fwcode ($body->{frameworks}->@*) {
+        for my $tagfield ($body->{tags}->@*) {
+            for my $tagsubfield ($body->{codes}->@*) {
+                # warn sprintf "Creating field %s_%s in framework '%s'", $tagfield, $tagsubfield, $fwcode;
+                $schema->resultset('MarcSubfieldStructure')->create({
+                    tagfield         => $tagfield,
+                    tagsubfield      => $tagsubfield,
+                    liblibrarian     => $body->{code}{liblibrarian} || "Subfield $tagsubfield",
+                    libopac          => $body->{code}{libopac}      || "Subfield $tagsubfield",
+                    repeatable       => $body->{repeatable},
+                    mandatory        => $body->{mandatory},
+                    important        => $body->{important},
+                    tab              => substr($tagfield, 0, 1),
+                    authorised_value => $body->{authorised_value},
+                    authtypecode     => $body->{authtypecode},
+                    value_builder    => $body->{value_builder},
+                    hidden           => $body->{hidden},
+                    frameworkcode    => $fwcode,
+                    defaultvalue     => $body->{default_value},
+                });
+            }
+        }
+    }
     for my $frameworkcode ($body->{frameworks}->@*) {
         $cache->clear_from_cache("MarcStructure-0-$frameworkcode");
         $cache->clear_from_cache("MarcStructure-1-$frameworkcode");

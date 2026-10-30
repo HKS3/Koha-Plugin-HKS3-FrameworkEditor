@@ -5,10 +5,11 @@ defineProps<{
     changes: ChangeDescription|null,
 }>();
 
-const emit = defineEmits({
-    apply: null,
-    preview: null,
-});
+const emit = defineEmits<{
+    (e: 'addMissingSubfields', subfields: string[]): void,
+    (e: 'apply'): void,
+    (e: 'preview'): void,
+}>();
 </script>
 
 <template>
@@ -48,6 +49,14 @@ const emit = defineEmits({
                     <span v-if="!desc[0]"> in <strong>Default framework</strong> </span>
                 </li>
             </ul>
+            <button
+              v-if="changes.missing.filter(desc => desc.length > 2).length > 0"
+              type='button'
+              class='btn btn-primary'
+              @click="emit('addMissingSubfields', changes.missing.filter(desc => desc.length > 2).map(desc => desc[2]!))"
+            >
+              Add missing subfields
+            </button>
         </div>
 
         <span v-if="changes?.subfields.length == 0 && changes?.missing.length == 0"> No changes needed </span>
