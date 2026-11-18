@@ -8,6 +8,7 @@ export function getFrameworks(): Promise<{ frameworkcode: string, frameworktext:
 }
 
 export interface SubfieldSettings {
+    frameworkcode?: string,
     liblibrarian: string,
     libopac: string,
 

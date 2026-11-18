@@ -102,6 +102,11 @@ sub get_value_builders {
 sub get_subfield_settings {
     my $c = shift->openapi->valid_input or return;
 
+    my @frameworks = split ",", $c->param('frameworks');
+    if (!@frameworks) {
+        @frameworks = '';
+    }
+
     my $schema = Koha::Database->new->schema;
     my @subfields = map {
         +{
@@ -121,7 +126,7 @@ sub get_subfield_settings {
         }
     } $schema->resultset('MarcSubfieldStructure')->search(
         {
-            frameworkcode => { -in => [split ",", $c->param('frameworks')] },
+            frameworkcode => { -in => \@frameworks },
             tagfield      => { -in => [split ",", $c->param('tags')] },
             tagsubfield   => { -in => [split ",", $c->param('codes')] },
         },
