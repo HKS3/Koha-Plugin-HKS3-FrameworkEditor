@@ -231,13 +231,9 @@ export function describeChanges(frameworks: string[], fields: string[], subfield
 
     for (const fw of frameworks) {
         for (const f of fields) {
-            if (!seen[`${fw}:${f}`]) {
-                described.missing.push([fw, f]);
-            } else {
-                for (const sf of subfields) {
-                    if (!seen[`${fw}:${f}:${sf}`]) {
-                        described.missing.push([fw, f, sf]);
-                    }
+            for (const sf of subfields) {
+                if (!seen[`${fw}:${f}:${sf}`]) {
+                    described.missing.push([fw, f, sf]);
                 }
             }
         }
