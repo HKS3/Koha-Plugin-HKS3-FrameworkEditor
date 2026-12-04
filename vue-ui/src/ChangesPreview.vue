@@ -6,8 +6,10 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-    (e: 'addMissingSubfields', subfields: string[]): void,
+    (e: 'addMissingSubfields', subfields: { frameworkcode: string, code: string }[]): void,
+    (e: 'addMissingFields', fields: { frameworkcode: string, tag: string }[]): void,
     (e: 'apply'): void,
+    (e: 'applyFields', frameworks: string[]): void,
     (e: 'preview'): void,
 }>();
 </script>
@@ -26,48 +28,105 @@ const emit = defineEmits<{
           </button>
         </div>
 
-        <template v-if="changes?.subfields">
-            <div v-for="desc in changes.subfields">
-                <h5>
-                    Settings change in subfield <strong> {{ desc.tag }}_{{ desc.code }}</strong>
-                    <span v-if="desc.frameworkcode"> in framework <strong>{{ desc.frameworkcode }}</strong>:</span>
-                    <span v-if="!desc.frameworkcode"> in <strong>Default framework</strong>:</span>
-                    <ul>
-                        <li v-for="change in desc.changes" v-html="change" />
-                    </ul>
-                </h5>
+        <span v-if="changes?.subfields.length == 0 && changes?.missingSubfields.length == 0"> No changes needed </span>
+
+        <div class="columns">
+            <div v-if="changes?.missingFields && changes.missingFields.length > 0">
+                <h5> Missing fields: </h5>
+                <ul>
+                    <li v-for="desc in changes.missingFields">
+                        <strong>{{ desc.tag }}</strong>
+                        <span v-if="desc.frameworkcode"> in framework <strong>{{ desc.frameworkcode }}</strong> </span>
+                        <span v-if="!desc.frameworkcode"> in <strong>Default framework</strong> </span>
+                    </li>
+                </ul>
+                <button
+                  type='button'
+                  class='btn btn-primary'
+                  @click="emit('addMissingFields', changes.missingFields)"
+                >
+                  Add missing fields
+                </button>
             </div>
-        </template>
 
-        <div v-if="changes?.missing && changes.missing.length > 0">
-            <h5> Missing subfields: </h5>
-            <ul>
-                <li v-for="desc in changes.missing">
-                    <strong>{{ desc[1] }}_{{ desc[2] }}</strong>
-                    <span v-if="desc[0]"> in framework <strong>{{ desc[0] }}</strong> </span>
-                    <span v-if="!desc[0]"> in <strong>Default framework</strong> </span>
-                </li>
-            </ul>
-            <button
-              v-if="changes.missing.length > 0"
-              type='button'
-              class='btn btn-primary'
-              @click="emit('addMissingSubfields', changes.missing.map(desc => desc[2]!))"
-            >
-              Add missing subfields
-            </button>
-        </div>
+            <div v-if="changes?.fields && changes.fields.length > 0">
+                <div v-for="desc in changes.fields">
+                    <h5>
+                        Settings change in field <strong> {{ desc.tag }}</strong>
+                        <span v-if="desc.frameworkcode"> in framework <strong>{{ desc.frameworkcode }}</strong>:</span>
+                        <span v-if="!desc.frameworkcode"> in <strong>Default framework</strong>:</span>
+                        <ul>
+                            <li v-for="change in desc.changes">
+                                {{ change.key }} from {{ change.from }} to {{ change.to }}
+                            </li>
+                        </ul>
+                    </h5>
+                </div>
+                <div>
+                  <button
+                    type='button'
+                    class='btn btn-primary'
+                    @click="emit('applyFields', changes.fields.map(d => d.frameworkcode || ''))"
+                  >
+                    Apply changes to fields
+                  </button>
+                </div>
+            </div>
 
-        <span v-if="changes?.subfields.length == 0 && changes?.missing.length == 0"> No changes needed </span>
+            <div v-if="changes?.missingSubfields && changes.missingSubfields.length > 0">
+                <h5> Missing subfields: </h5>
+                <ul>
+                    <li v-for="desc in changes.missingSubfields">
+                        <strong>{{ desc[1] }}_{{ desc[2] }}</strong>
+                        <span v-if="desc[0]"> in framework <strong>{{ desc[0] }}</strong> </span>
+                        <span v-if="!desc[0]"> in <strong>Default framework</strong> </span>
+                    </li>
+                </ul>
+                <button
+                  type='button'
+                  class='btn btn-primary'
+                  @click="emit('addMissingSubfields', changes.missingSubfields.map(desc => ({ frameworkcode: desc[0] || '', code: desc[2] })))"
+                >
+                  Add missing subfields
+                </button>
+            </div>
 
-        <div v-if="changes?.subfields && changes.subfields.length > 0">
-          <button
-            type='button'
-            class='btn btn-primary'
-            @click="emit('apply')"
-          >
-            Apply changes
-          </button>
+            <div v-if="changes?.subfields && changes.subfields.length > 0">
+                <div v-for="desc in changes.subfields">
+                    <h5>
+                        Settings change in subfield <strong> {{ desc.tag }}_{{ desc.code }}</strong>
+                        <span v-if="desc.frameworkcode"> in framework <strong>{{ desc.frameworkcode }}</strong>:</span>
+                        <span v-if="!desc.frameworkcode"> in <strong>Default framework</strong>:</span>
+                        <ul>
+                            <li v-for="change in desc.changes" v-html="change" />
+                        </ul>
+                    </h5>
+                </div>
+                <div>
+                  <button
+                    type='button'
+                    class='btn btn-primary'
+                    @click="emit('apply')"
+                  >
+                    Apply changes to subfields
+                  </button>
+                </div>
+            </div>
         </div>
       </fieldset>
 </template>
+
+<style scoped>
+.columns {
+    display: flex;
+    gap: 5px;
+}
+
+.columns div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: solid 1px;
+    border-color: lightgray;
+}
+</style>

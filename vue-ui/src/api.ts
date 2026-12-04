@@ -7,8 +7,37 @@ export function getFrameworks(): Promise<{ frameworkcode: string, frameworktext:
     });
 }
 
+export interface FieldSettings {
+    tagfield: string,
+    liblibrarian: string,
+    libopac: string,
+
+    repeatable: boolean,
+    mandatory: boolean,
+    important: boolean,
+
+    authorised_value?: string,
+    ind1_defaultvalue: string,
+    ind2_defaultvalue: string,
+    frameworkcode: string,
+}
+
+export const EmptyFieldSettings = {
+    tagfield: '',
+    liblibrarian: '',
+    libopac: '',
+
+    repeatable: false,
+    mandatory: false,
+    important: false,
+
+    ind1_defaultvalue: '',
+    ind2_defaultvalue: '',
+    frameworkcode: '',
+};
+
 export interface SubfieldSettings {
-    frameworkcode?: string,
+    frameworkcode: string,
     liblibrarian: string,
     libopac: string,
 
@@ -41,6 +70,20 @@ export interface NewSubfieldSettings {
     value_builder?: string,
 }
 
+export function getFieldSettings(
+    frameworks: string[],
+    tags: string[],
+): Promise<FieldSettings[]> {
+    const params = new URLSearchParams();
+    params.set('frameworks', frameworks.join(','));
+    params.set('tags', tags.join(','));
+
+    return fetch(`${BASE_URL}/field_settings?` + params.toString()).then(res => {
+        if (!res.ok) throw new Error(`Failed to fetch field settings: ${res.status}`);
+        return res.json();
+    });
+}
+
 export function getSubfieldSettings(
     frameworks: string[],
     tags: string[],
@@ -54,6 +97,25 @@ export function getSubfieldSettings(
     return fetch(`${BASE_URL}/subfield_settings?` + params.toString()).then(res => {
         if (!res.ok) throw new Error(`Failed to fetch subfield settings: ${res.status}`);
         return res.json();
+    });
+}
+
+export async function setFieldSettings(
+    frameworks: string[],
+    tag: string,
+    settings: FieldSettings,
+): Promise<{}> {
+    return fetch(`${BASE_URL}/field_settings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            frameworks,
+            tag,
+            ...settings,
+        }),
+    }).then(res => {
+        if (!res.ok) throw new Error(`Failed to update subfield settings: ${res.status}`);
+        return {};
     });
 }
 
@@ -80,23 +142,35 @@ export function setSubfieldSettings(
     });
 }
 
-export function createSubfields(
-    frameworks: string[],
-    tags: string[],
-    codes: string[],
-    settings: NewSubfieldSettings,
+export async function createField(
+    frameworkcode: string,
+    tagfield:      string,
+    settings:      FieldSettings,
 ): Promise<{}> {
-    return fetch(`${BASE_URL}/create_subfields`, {
+    return fetch(`${BASE_URL}/create_field`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-            frameworks,
-            tags,
-            codes,
-            ...settings,
-        }),
+        body: JSON.stringify({ ...settings, frameworkcode, tagfield }),
+    }).then(res => {
+        if (!res.ok) throw new Error(`Failed to create fields: ${res.status}`);
+        return {};
+    });
+}
+
+export async function createSubfield(
+    frameworkcode: string,
+    tag: string,
+    code: string,
+    settings: NewSubfieldSettings,
+): Promise<{}> {
+    return fetch(`${BASE_URL}/create_subfield`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...settings, frameworkcode, tag, code }),
     }).then(res => {
         if (!res.ok) throw new Error(`Failed to create subfields: ${res.status}`);
         return {};

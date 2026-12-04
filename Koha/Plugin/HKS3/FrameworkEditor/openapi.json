@@ -94,10 +94,10 @@
       }
     }
   },
-  "/create_subfields": {
+  "/create_field": {
     "post": {
-      "x-mojo-to": "HKS3::FrameworkEditor::Controller#create_subfields",
-      "operationId": "createsubfields",
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#create_field",
+      "operationId": "createfield",
       "tags": [],
       "consumes": ["application/json"],
       "parameters": [
@@ -107,20 +107,50 @@
           "schema": {
             "type": "object",
             "properties": {
-              "frameworks": {
-                "description": "list of frameworkcodes to add subfields to",
-                "type": "array",
-                "items": { "type": "string" }
+              "frameworkcode": {
+                "description": "framework code",
+                "type": "string"
               },
-              "tags": {
-                "description": "list of tags (fields) to add subfields to",
-                "type": "array",
-                "items": { "type": "string" }
+              "tagfield": {
+                "description": "tag/field",
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "produces": [ "application/json" ],
+      "responses": {
+        "204": {
+          "description": "success"
+        }
+      }
+    }
+  },
+  "/create_subfield": {
+    "post": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#create_subfield",
+      "operationId": "createsubfield",
+      "tags": [],
+      "consumes": ["application/json"],
+      "parameters": [
+        {
+          "name": "body",
+          "in": "body",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "frameworkcode": {
+                "description": "framework code",
+                "type": "string"
               },
-              "codes": {
-                "description": "list of codes (subfields) to create",
-                "type": "array",
-                "items": { "type": "string" }
+              "tag": {
+                "description": "tag/field",
+                "type": "string"
+              },
+              "code": {
+                "description": "codes/subfield to create",
+                "type": "string"
               },
               "hidden": {
                 "description": "value of the 'hidden' field",
@@ -149,6 +179,67 @@
       "produces": [
         "application/json"
       ],
+      "responses": {
+        "204": {
+          "description": "success"
+        }
+      }
+    }
+  },
+  "/field_settings": {
+    "get": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#get_field_settings",
+      "operationId": "getfieldsettings",
+      "tags": [],
+      "parameters": [
+        {
+          "name": "frameworks",
+          "in": "query",
+          "required": true,
+          "type": "string",
+          "description": "comma-separated list of frameworkcodes to check"
+        },
+        {
+          "name": "tags",
+          "in": "query",
+          "required": true,
+          "type": "string",
+          "description": "comma-separated list of tags to check"
+        }
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "responses": {
+        "200": { "description": "all the props" }
+      }
+    },
+    "post": {
+      "x-mojo-to": "HKS3::FrameworkEditor::Controller#post_field_settings",
+      "operationId": "postfieldsettings",
+      "tags": [],
+      "consumes": ["application/json"],
+      "parameters": [
+        {
+          "name": "body",
+          "in": "body",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "frameworks": {
+                "description": "list of frameworkcodes to update",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "tag": {
+                "description": "tag to update",
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "produces": [ "application/json" ],
       "responses": {
         "204": {
           "description": "success"

@@ -1,4 +1,4 @@
-import type { NewSubfieldSettings, SubfieldSettings } from './api';
+import type { FieldSettings, NewSubfieldSettings, SubfieldSettings } from './api';
 
 // https://wiki.koha-community.org/wiki/Hidden_values
 // [hidden, opac, staff, editor, collapsed]
@@ -152,24 +152,73 @@ export class EditedSettings {
 }
 
 export interface ChangeDescription {
+    fields: {
+        frameworkcode: string,
+        tag: string,
+        changes: {
+            key:  keyof FieldSettings,
+            from: string|boolean|undefined,
+            to:   string|boolean|undefined,
+        }[],
+    }[];
     subfields: {
         frameworkcode: string,
         tag: string,
         code: string,
         changes: string[],
     }[];
-    missing: string[][];
+    missingFields: {
+        frameworkcode: string,
+        tag: string,
+    }[],
+    missingSubfields: string[][];
 }
 
-export function describeChanges(frameworks: string[], fields: string[], subfields: string[], currentSettings: any[], newSettings: any): ChangeDescription {
+export function describeChanges(
+    frameworks: string[],
+    fields: string[],
+    subfields: string[],
+    currentFieldSettings: FieldSettings[],
+    newFieldSettings: FieldSettings,
+    currentSubfieldSettings: any[],
+    newSubfieldSettings: any
+): ChangeDescription {
     const seen: { [key: string]: boolean } = {};
     const described: ChangeDescription = {
+        fields: [],
         subfields: [],
-        missing: [],
+        missingFields: [],
+        missingSubfields: [],
     };
 
-    for (const current of currentSettings) {
-        seen[`${current.frameworkcode}:${current.tag}`] = true;
+    for (const current of currentFieldSettings) {
+        seen[`${current.frameworkcode}:${current.tagfield}`] = true;
+
+        const changes = [];
+        const keys: (keyof FieldSettings)[] = [
+            'liblibrarian', 'libopac',
+            'repeatable', 'mandatory', 'important',
+            'authorised_value', 'ind1_defaultvalue', 'ind2_defaultvalue',
+        ];
+        for (const key of keys) {
+            if (current[key] != newFieldSettings[key]) {
+                changes.push({
+                    key,
+                    from: current[key],
+                    to: newFieldSettings[key],
+                });
+            }
+        }
+        if (changes.length > 0) {
+            described.fields.push({
+                frameworkcode: current.frameworkcode,
+                tag: current.tagfield,
+                changes,
+            });
+        }
+    }
+
+    for (const current of currentSubfieldSettings) {
         seen[`${current.frameworkcode}:${current.tag}:${current.code}`] = true;
         const changes = [];
 
@@ -181,19 +230,19 @@ export function describeChanges(frameworks: string[], fields: string[], subfield
             important: "Important",
         };
         for (const key of Object.keys(basics)) {
-            if (key in newSettings && current[key] !== newSettings[key]) {
+            if (key in newSubfieldSettings && current[key] !== newSubfieldSettings[key]) {
                 const isEmpty = (value: string|undefined) => {
                     return value === undefined || value === '';
                 };
                 const old = isEmpty(current[key]) ? '<em>(empty)</em>' : current[key];
-                const neu = isEmpty(newSettings[key]) ? '<em>(empty)</em>' : newSettings[key];
+                const neu = isEmpty(newSubfieldSettings[key]) ? '<em>(empty)</em>' : newSubfieldSettings[key];
                 changes.push(`<strong>${basics[key]}</strong> changes from <strong>${old}</strong> to <strong>${neu}</strong>`);
             }
         }
 
-        if ('hidden' in newSettings && current.hidden !== newSettings.hidden) {
+        if ('hidden' in newSubfieldSettings && current.hidden !== newSubfieldSettings.hidden) {
             const visibility = hiddenToFields(current.hidden);
-            const newVisibility = hiddenToFields(newSettings.hidden);
+            const newVisibility = hiddenToFields(newSubfieldSettings.hidden);
             if (visibility.opac != newVisibility.opac) {
                 changes.push(`<strong>Opac</strong> visibility changes to <strong>${newVisibility.opac}</strong>`);
             }
@@ -207,17 +256,17 @@ export function describeChanges(frameworks: string[], fields: string[], subfield
                 changes.push(`<strong>Collapsed</strong> visibility changes to <strong>${newVisibility.collapsed}</strong>`);
             }
         }
-        if ('value_builder' in newSettings && current.value_builder !== newSettings.value_builder) {
-            changes.push(`<strong>Value builder</strong> changes to <strong>${newSettings.value_builder || "none"}</strong> (from ${current.value_builder || "none"})`);
+        if ('value_builder' in newSubfieldSettings && current.value_builder !== newSubfieldSettings.value_builder) {
+            changes.push(`<strong>Value builder</strong> changes to <strong>${newSubfieldSettings.value_builder || "none"}</strong> (from ${current.value_builder || "none"})`);
         }
-        if ('defaultvalue' in newSettings && current.defaultvalue !== newSettings.defaultvalue) {
-            changes.push(`<strong>Default value</strong> changes to <strong>${newSettings.defaultvalue || "none"}</strong> (from ${current.defaultvalue || "none"})`);
+        if ('defaultvalue' in newSubfieldSettings && current.defaultvalue !== newSubfieldSettings.defaultvalue) {
+            changes.push(`<strong>Default value</strong> changes to <strong>${newSubfieldSettings.defaultvalue || "none"}</strong> (from ${current.defaultvalue || "none"})`);
         }
-        if ('authorised_value' in newSettings && current.authorised_value !== newSettings.authorised_value) {
-            changes.push(`<strong>Authorised value</strong> changes to <strong>${newSettings.authorised_value || "none"}</strong> (from ${current.authorised_value || "none"})`);
+        if ('authorised_value' in newSubfieldSettings && current.authorised_value !== newSubfieldSettings.authorised_value) {
+            changes.push(`<strong>Authorised value</strong> changes to <strong>${newSubfieldSettings.authorised_value || "none"}</strong> (from ${current.authorised_value || "none"})`);
         }
-        if ('authtypecode' in newSettings && current.authtypecode !== newSettings.authtypecode) {
-            changes.push(`<strong>Thesaurus</strong> changes to <strong>${newSettings.authtypecode || "none"}</strong> (from ${current.authtypecode || "none"})`);
+        if ('authtypecode' in newSubfieldSettings && current.authtypecode !== newSubfieldSettings.authtypecode) {
+            changes.push(`<strong>Thesaurus</strong> changes to <strong>${newSubfieldSettings.authtypecode || "none"}</strong> (from ${current.authtypecode || "none"})`);
         }
         if (changes.length > 0) {
             described.subfields.push({
@@ -231,9 +280,12 @@ export function describeChanges(frameworks: string[], fields: string[], subfield
 
     for (const fw of frameworks) {
         for (const f of fields) {
+            if (!seen[`${fw}:${f}`]) {
+                described.missingFields.push({ frameworkcode: fw, tag: f });
+            }
             for (const sf of subfields) {
                 if (!seen[`${fw}:${f}:${sf}`]) {
-                    described.missing.push([fw, f, sf]);
+                    described.missingSubfields.push([fw, f, sf]);
                 }
             }
         }
