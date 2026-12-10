@@ -34,10 +34,11 @@ const changes              = ref<ChangeDescription|null>(null);
 const logs                 = ref<LogMessage[]>([]);
 
 function log(type: LogType, message: string) {
-    logs.value = [...logs.value, { type, message, timestamp: new Date() }];
+    logs.value = [{ type, message, timestamp: new Date() }, ...logs.value];
     logs.value = logs.value.slice(0, 5);
 }
 function logError(message: string) { log(LogType.ERROR, message) }
+function logInfo(message: string) { log(LogType.INFO, message) }
 
 watch([frameworks, tag, codes, fieldSettings, subfieldSettings], () => {
     changes.value = null;
@@ -113,7 +114,10 @@ const previewChanges = async () => {
 const applyFieldChanges = async (frameworks: string[]) => {
     if (!tag.value) return;
     await setFieldSettings(frameworks, tag.value!, fieldSettings.value).then(
-        () => previewChanges()
+        () => {
+            previewChanges();
+            logInfo(`Field ${tag.value} edited successfully`);
+        }
     ).catch(err => {
         logError(`Failed to apply field changes: ${err.message}`);
         console.error(err);
@@ -123,7 +127,10 @@ const applyFieldChanges = async (frameworks: string[]) => {
 const applyChanges = () => {
     if (!tag.value) return;
     setSubfieldSettings(frameworks.value, [tag.value], codes.value, subfieldSettings.value.toApiSettings()).then(
-        () => previewChanges()
+        () => {
+            previewChanges();
+            logInfo(`Subfield${codes.value.length > 0 ? 's' : ''} ${tag.value}${codes.value.join(',')} edited successfully`);
+        }
     ).catch(err => {
         logError(`Failed to apply sub field changes: ${err.message}`);
         console.error(err);
@@ -139,6 +146,7 @@ const addMissingFields = async (fields: { frameworkcode: string, tag: string}[])
             console.error(result.reason);
         }
     }
+    logInfo(`${fields.length} field${fields.length > 0 ? 's' : ''} created successfully`);
     await previewChanges();
 };
 
@@ -152,6 +160,7 @@ const addMissingSubfields = async (subfields: { frameworkcode: string, code: str
             console.error(result.reason);
         }
     }
+    logInfo(`${subfields.length} subfield${subfields.length > 0 ? 's' : ''} created successfully`);
     await previewChanges();
 };
 
@@ -164,7 +173,7 @@ const quickStart = async (field: string, subfield: string) => {
     // default or first found
     const defaultField = fields.find(s => !s.frameworkcode) || fields[0];
     if (!defaultField) {
-        log(LogType.INFO, `Field not found in any framework`);
+        logInfo(`Field not found in any framework`);
         return;
     }
     frameworks.value = [defaultField.frameworkcode];

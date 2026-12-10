@@ -19,14 +19,14 @@ use utf8;
 use base qw(Koha::Plugins::Base);
 use Mojo::JSON qw(decode_json encode_json);
 
-our $VERSION = "0.0.4";
+our $VERSION = "0.0.5";
 
 our $metadata = {
     name            => 'Framework Editor',
-    author          => 'Tadeusz Sośnierz',
+    author          => 'HKS3 Tadeusz Sośnierz',
     description     => 'Edit MARC frameworks en masse',
     date_authored   => '2026-08-04',
-    date_updated    => '2026-12-04',
+    date_updated    => '2026-12-10',
     minimum_version => '24.11',
     maximum_version => undef,
     version         => $VERSION,
