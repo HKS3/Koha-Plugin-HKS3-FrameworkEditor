@@ -17,6 +17,12 @@ import {
 } from './api';
 import type { FieldSettings } from './api';
 
+enum LogType { INFO, ERROR }
+interface LogMessage {
+    type: LogType,
+    timestamp: Date,
+    message: string,
+}
 const frameworks           = ref<string[]>([]);
 const tag                  = ref<string|null>(null);
 const codes                = ref<string[]>([]);
@@ -25,6 +31,13 @@ const fieldSettings        = ref<FieldSettings>({ ...EmptyFieldSettings });
 const canLoadFromFramework = ref(false);
 const cannotLoadReason     = ref<string|null>(null);
 const changes              = ref<ChangeDescription|null>(null);
+const logs                 = ref<LogMessage[]>([]);
+
+function log(type: LogType, message: string) {
+    logs.value = [...logs.value, { type, message, timestamp: new Date() }];
+    logs.value = logs.value.slice(0, 5);
+}
+function logError(message: string) { log(LogType.ERROR, message) }
 
 watch([frameworks, tag, codes, fieldSettings, subfieldSettings], () => {
     changes.value = null;
@@ -53,12 +66,12 @@ const loadSettingsFromFramework = async () => {
         } else {
             canLoadFromFramework.value = false;
             cannotLoadReason.value = 'Only one framework code can be selected';
-            console.error(s);
         }
     }).catch(err => {
         canLoadFromFramework.value = false;
-        cannotLoadReason.value = 'Fatal error: see logs';
-        console.error(err.message);
+        cannotLoadReason.value = 'Error: see logs';
+        logError(`Failed to load field settings from framework: ${err.message}`);
+        console.error(err);
     }));
 
     promises.push(getSubfieldSettings(frameworks.value, [tag.value], codes.value).then(s => {
@@ -70,12 +83,12 @@ const loadSettingsFromFramework = async () => {
         } else {
             canLoadFromFramework.value = false;
             cannotLoadReason.value = 'Only one framework and one subfield code can be selected';
-            console.error(s);
         }
     }).catch(err => {
         canLoadFromFramework.value = false;
-        cannotLoadReason.value = 'Fatal error: see logs';
-        console.error(err.message);
+        cannotLoadReason.value = 'Error: see logs';
+        logError(`Failed to load subfield settings from framework: ${err.message}`);
+        console.error(err);
     }));
 
     await Promise.allSettled(promises);
@@ -102,7 +115,8 @@ const applyFieldChanges = async (frameworks: string[]) => {
     await setFieldSettings(frameworks, tag.value!, fieldSettings.value).then(
         () => previewChanges()
     ).catch(err => {
-        console.error(err.message);
+        logError(`Failed to apply field changes: ${err.message}`);
+        console.error(err);
     });
 };
 
@@ -111,7 +125,8 @@ const applyChanges = () => {
     setSubfieldSettings(frameworks.value, [tag.value], codes.value, subfieldSettings.value.toApiSettings()).then(
         () => previewChanges()
     ).catch(err => {
-        console.error(err.message);
+        logError(`Failed to apply sub field changes: ${err.message}`);
+        console.error(err);
     });
 };
 
@@ -120,6 +135,7 @@ const addMissingFields = async (fields: { frameworkcode: string, tag: string}[])
     const results = await Promise.allSettled(requests);
     for (const result of results) {
         if (result.status === 'rejected') {
+            logError(`Failed to add missing fields: ${result.reason}`);
             console.error(result.reason);
         }
     }
@@ -132,6 +148,7 @@ const addMissingSubfields = async (subfields: { frameworkcode: string, code: str
     const results = await Promise.allSettled(requests);
     for (const result of results) {
         if (result.status === 'rejected') {
+            logError(`Failed to add missing subfields: ${result.reason}`);
             console.error(result.reason);
         }
     }
@@ -147,7 +164,7 @@ const quickStart = async (field: string, subfield: string) => {
     // default or first found
     const defaultField = fields.find(s => !s.frameworkcode) || fields[0];
     if (!defaultField) {
-        console.error("NOT FOUND"); // FIXME
+        log(LogType.INFO, `Field not found in any framework`);
         return;
     }
     frameworks.value = [defaultField.frameworkcode];
@@ -189,5 +206,15 @@ const quickStart = async (field: string, subfield: string) => {
               @addMissingSubfields="addMissingSubfields"
           />
       </div>
+  </div>
+  <div v-if="logs.length > 0">
+      <legend>
+          Log messages:
+      </legend>
+      <ul>
+        <li v-for="log in logs">
+          <div :class="log.type === LogType.ERROR ? 'alert alert-danger' : ''"> {{ log.timestamp.toLocaleTimeString() }}: {{ log.message }} </div>
+        </li>
+      </ul>
   </div>
 </template>
